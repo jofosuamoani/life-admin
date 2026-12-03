@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { TASK_CATEGORIES, type Task } from '@life-admin/shared';
+import ReminderPrompt from '../components/settings/ReminderPrompt';
 import { useTasks } from '../components/tasks/TasksProvider';
 import TaskList from '../components/tasks/TaskList';
 import { categoryClass } from '../components/tasks/TaskBadges';
@@ -147,6 +148,7 @@ export default function DashboardPage() {
 
       {ready && !isEmpty && (
         <>
+          {groups.open.some((t) => t.dueDate) && <ReminderPrompt />}
           <section className="stats-grid" aria-label="Summary">
             <StatCard label="Overdue" value={groups.overdue.length} icon={AlertIcon} tone="danger" hint="Past their due date" />
             <StatCard label="Due today" value={groups.today.length} icon={ClockIcon} tone="warning" hint="Today’s deadlines" />

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useCurrentUser } from '../../lib/auth';
+import { syncPushOnLoad } from '../../lib/push';
 import { TasksProvider } from '../tasks/TasksProvider';
 import { CheckIcon, MenuIcon } from '../ui/Icons';
 import Sidebar from './Sidebar';
@@ -11,6 +13,12 @@ import Sidebar from './Sidebar';
 export default function Layout() {
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
+  const user = useCurrentUser();
+
+  // If notifications were on in this browser, reconnect them to this login.
+  useEffect(() => {
+    void syncPushOnLoad(user.id);
+  }, [user.id]);
 
   // Close the drawer after navigating.
   useEffect(() => setNavOpen(false), [pathname]);

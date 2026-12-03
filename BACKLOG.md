@@ -112,8 +112,8 @@ and the decision log ("Deployment prep").*
 - [x] Onboarding for new accounts. *(Done 2026-11-04: "Welcome to Life Admin" empty state with a
       New task button. Optional example tasks still not offered.)*
 - [ ] Notes/description field on tasks; recurring tasks (e.g. yearly renewals).
-- [ ] Inbox and Settings pages are placeholders. *(2026-11-04: now deliberate "Coming soon" pages
-      with planned features, marked "Soon" in the sidebar.)*
+- [ ] Inbox page is a placeholder ("Coming soon", marked "Soon" in the sidebar). *(Settings became
+      real on 2026-12-03 with notifications; appearance options are still to come.)*
 - [ ] Undo for delete (currently a confirmation dialog; completing a task already has Undo).
 - [ ] Warn before closing the task dialog with unsaved changes.
 - [x] **Sort the task list.** *(Done 2026-11-19: Due date, Priority, Date added, Title, each
@@ -173,8 +173,47 @@ and the decision log ("Deployment prep").*
 - [ ] Scaling past one machine. Production must stay a single Fly machine (SQLite on its volume,
       in-memory rate limits). If that's ever outgrown: Postgres (e.g. Fly Postgres/Neon) behind the
       existing repository layer, plus shared rate-limit storage. Not needed for personal use.
-- [ ] Dates are calendar dates in the browser's local time zone; the server has no notion of
-      the user's time zone. This matters for reminders and notifications later.
+- [x] Dates are calendar dates in the browser's local time zone; the server had no notion of
+      the user's time zone. *(Done 2026-12-03 for notifications: each user's IANA time zone is
+      stored with their notification settings, set from the browser and editable in Settings.
+      Task due dates are still plain calendar dates.)*
+
+### 🔔 Notifications
+
+*Phase 1 done 2026-12-03: browser push daily summary. See decision log ("Milestone 4").*
+
+- [x] **Browser push notifications**: daily summary at a chosen time, per-device on/off, test
+      button, Settings page, iPhone "Add to Home Screen" guide, dashboard prompt. One Fly machine
+      kept always on for the scheduler.
+- [ ] **Phase 2: email.** Daily summary by email (and later per-task reminders). Needs a domain
+      we own (~$10–15/yr) plus an email service (Resend or Postmark free tier), with SPF/DKIM set
+      up. Every email needs a one-click unsubscribe link. The same setup unlocks password reset
+      and email verification (see Accounts and Security).
+- [ ] Reminders a few days before a due date, chosen per task (e.g. passport renewal: 30 days
+      before). Needs a reminder field on tasks and its own sent-log keys.
+- [ ] In-app notifications (bell or the Inbox page), for people who don't turn on push.
+- [ ] Calendar feed: a private `.ics` URL that Google/Apple Calendar subscribe to, so due dates
+      show up with the calendar's own alerts. Needs a revocable per-user secret token.
+- [ ] "Mark done" and "Snooze" buttons on the notification itself (the service worker would call
+      the API; it's same-origin, so the session cookie is sent).
+- [ ] Option to hide task names on the lock screen ("You have 2 tasks due today" only).
+- [ ] Notifications stop when that device's login ends (30 days unused, or the 90-day cap), until
+      the user opens the app and logs in again (it then reconnects automatically). If that bites,
+      keep subscriptions alive independently of sessions, but still delete them on explicit
+      logout.
+- [ ] Overdue tasks are counted in every daily summary until they're done. If that feels naggy,
+      add snooze or stop counting tasks overdue for more than N days.
+- [ ] Moving the summary time to earlier than "now" (within 2 hours) sends today's summary right
+      away, if it hasn't gone yet. Harmless, but could wait until tomorrow instead.
+- [ ] The Settings time picker offers half-hour steps (the API accepts any minute).
+- [ ] Changing the VAPID keys invalidates every browser's subscription (each device would need to
+      turn notifications on again). Don't rotate them without a reason; if they're ever leaked,
+      rotate and accept that.
+- [ ] The scheduler checks every user with push each minute. Fine for a handful of users; with
+      many, query only users whose local summary time is near.
+- [ ] Notification permission prompts can't be tested automatically on a real iPhone; iOS was
+      checked by emulation (Safari tab → guide, Home Screen mode → Turn on). Do a manual check on
+      a real iPhone after deploying.
 
 ### 🔮 Future milestones (AI, email, calendar, documents)
 
@@ -211,6 +250,28 @@ Notes to carry forward when building these:
 | **Backups:** nightly SQLite online-backup snapshot to `/data/backups` (keep 14; also taken at startup if the newest is over 24 h old, since an idle-stopped machine may miss the timer). Plus Fly volume snapshots (14 days). | No extra services. The online backup is consistent while the app runs, unlike copying the file. Both copies are with Fly, so off-site backups are in "Before a public launch". |
 | **Restore:** put a snapshot at `/data/restore.db` and restart. The server swaps it in before opening the database, and keeps the old one as `pre-restore-<time>.db`. | Fly machines can't be shelled into while stopped, so restoring through the app's own startup is the safe path. Tested end to end. |
 | VM memory 512 MB. | scrypt uses ~128 MB per hash, so 256 MB could run out of memory with two simultaneous logins. |
+
+### Milestone 4: Notifications, phase 1 (2026-12-03)
+
+| Decision | Why / trade-off |
+|---|---|
+| **Browser push first, email later** (owner's choice). Phase 1 is Web Push only. | Free, no outside service or domain needed, and timely. Email needs a domain plus an email provider, so it's Phase 2, together with password reset. SMS, native apps and Slack/Discord were ruled out (cost, compliance, wrong place for personal admin). |
+| **One machine always on** (`min_machines_running = 1`, `auto_stop_machines = "off"`), owner approved ~$3–5/month. | The scheduler runs inside the app; Fly stopping an idle machine would mean no reminders. Cheaper than a separate scheduled job, and more reliable than waking the app from GitHub Actions cron. |
+| **One daily summary**, at a chosen time (default 8:00 AM) in the user's time zone: tasks due today (up to 3 listed), plus counts of overdue and due tomorrow. Nothing on days with nothing due. One notification per day, replacing the previous one (same tag/topic). | A reminder app that nags gets muted. Separate "due today" and "overdue" pushes would repeat what the summary says. |
+| **Sent log** (`notification_log`, key `daily:<local date>`), claimed *before* sending. Catch-up window: up to 2 hours late, otherwise skip that day. | At most one summary per local day, even across restarts and deploys (at-most-once: a crash mid-send loses that day's summary rather than duplicating it). Catch-up covers a deploy at 8:00; a summary at 4 PM would be odd. DST gaps are covered by the window too. |
+| **Time zone** stored per user (IANA name), set automatically from the browser on the first visit to Settings or when turning notifications on, and editable. With no time zone, no summary is sent. | "8 AM" and "due today" need the user's zone; the server ran in UTC. Guessing could send at 3 AM. Settings offers "Use that" when the device's zone differs from the saved one (travel). |
+| **Subscriptions tied to the session** (`ON DELETE CASCADE`). | Logging a device out, logging out remotely from Devices, a password change (which ends other sessions) or account deletion all stop notifications to that device with no extra code. Trade-off: they also stop when a session expires (see backlog). |
+| **Reconnecting automatically** only for the same person: the browser remembers per user (`localStorage` `la:push:<id>`) that they turned notifications on. On app load, or after a password change, it re-registers the browser's existing subscription with the current session. | After a password change or logging back in, notifications keep working without a second permission prompt. A different account logging in on the same browser doesn't silently inherit notifications. If browser permission was revoked meanwhile, the device is turned off on the server too. |
+| **SSRF guard:** subscription endpoints must be https on the browsers' push services (`fcm.googleapis.com`, `*.push.apple.com`, Mozilla, Windows), default port, no credentials. | The server makes outgoing requests to whatever endpoint a client registers. Without an allowlist, a signed-in user could point it at internal addresses. A test-only override (`PUSH_ALLOW_ANY_ENDPOINT`) is ignored in production. |
+| **VAPID keys** from Fly secrets in production (push is off, with a startup warning, if they're missing). In development they're generated once into `server/data/vapid-dev-keys.json` (gitignored). | Keeps keys out of the repo and the database. Dev "just works" without setup. Setting only one key refuses to start, instead of failing later. |
+| **`web-push` 3.6.7**, pinned exactly (not 4.0.0). | Standard library for VAPID signing and payload encryption; not worth hand-rolling crypto. 4.0.0 was released 2026-11-06, under a month earlier, so the long-established 3.6.7 (Jan 2024) was chosen. `npm audit`: 0 vulnerabilities. |
+| **Service worker only handles push and notification clicks**: no offline caching. Clicking opens or focuses Life Admin at the notification's page (same-site paths only). `sw.js` and the manifest are served `no-cache`. | Offline caching risks serving stale code after a deploy, and isn't needed. |
+| **Installable app**: web app manifest (standalone), Home Screen icons (PNG, rendered from the favicon design), Android badge icon. | Required for push on iPhone/iPad, and nice on Android/desktop too. |
+| **iPhone guide**: on iPhone/iPad in a browser tab (not the Home Screen app), Settings shows numbered steps (Share → Add to Home Screen → open it and log in → Turn on) instead of the Turn on button. It warns that the Home Screen app has its own login. | iOS only allows web push from Home Screen apps (16.4+), and its separate login surprises people. |
+| **Permission asked only from the "Turn on notifications" click**, never on page load. Blocked permission shows how to unblock it (browser site settings, or iOS Settings → Notifications). A private/Incognito window, where Chrome refuses push, gets a clear message. | Browsers penalise prompts on page load, and people decline them. |
+| **Dashboard prompt** to set up reminders: shown when the user has open tasks with due dates, notifications aren't on for this device and could be, until dismissed (`localStorage`, per user). On iPhone it says "Show me how". | Discoverability without nagging: one dismissible card, never shown where it can't work or was blocked. |
+| Account page's Devices list shows a bell on devices that get notifications; Settings says how many other devices get them. | One place to see where reminders go. To stop them on another device, log it out. |
+| Test notifications: 5 per 10 minutes per account. At most 20 subscribed browsers per account. | Abuse limits; normal use never gets close. |
 
 ### Task sorting (2026-11-19)
 

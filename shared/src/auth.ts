@@ -75,6 +75,8 @@ export interface SessionInfo {
   createdAt: string;
   /** Last request from this device (updated at most every few minutes). */
   lastActiveAt: string;
+  /** Whether this device receives push notifications. */
+  notifications: boolean;
 }
 
 export type SignupInput = z.input<typeof signupSchema>;

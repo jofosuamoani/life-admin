@@ -6,7 +6,7 @@ import { formatLastActive } from '../../lib/dates';
 import { useToast } from '../../lib/toast';
 import { useOnReturn } from '../../lib/useOnReturn';
 import Alert from '../ui/Alert';
-import { LaptopIcon, PhoneIcon } from '../ui/Icons';
+import { BellIcon, LaptopIcon, PhoneIcon } from '../ui/Icons';
 import { TaskListSkeleton } from '../ui/Skeleton';
 import Spinner from '../ui/Spinner';
 
@@ -114,6 +114,12 @@ const DevicesCard = forwardRef<DevicesCardHandle>(function DevicesCard(_props, r
                   <div className="device-name">
                     {s.device}
                     {s.current && <span className="pill">This device</span>}
+                    {s.notifications && (
+                      <span className="device-notify" title="Gets notifications">
+                        <BellIcon width={13} height={13} />
+                        <span className="visually-hidden">Gets notifications</span>
+                      </span>
+                    )}
                   </div>
                   <div className="device-meta">
                     {s.current ? 'Active now' : formatLastActive(s.lastActiveAt)} · Logged in{' '}

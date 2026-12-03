@@ -89,6 +89,45 @@ const migrations: { id: number; name: string; sql: string }[] = [
       UPDATE sessions SET last_used_at = created_at;
     `,
   },
+  {
+    id: 4,
+    name: 'add_notifications',
+    sql: `
+      -- Per-user notification preferences. No row means the defaults.
+      CREATE TABLE notification_settings (
+        user_id            INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        timezone           TEXT,
+        daily_summary      INTEGER NOT NULL DEFAULT 1,
+        daily_summary_time TEXT    NOT NULL DEFAULT '08:00',
+        updated_at         TEXT    NOT NULL
+      );
+
+      -- A browser's Web Push subscription. Tied to the session that turned it
+      -- on, so logging that device out (or the session ending) stops its
+      -- notifications.
+      CREATE TABLE push_subscriptions (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id      INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        session_id   TEXT    NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+        endpoint     TEXT    NOT NULL UNIQUE,
+        p256dh       TEXT    NOT NULL,
+        auth         TEXT    NOT NULL,
+        created_at   TEXT    NOT NULL,
+        last_sent_at TEXT
+      );
+      CREATE INDEX idx_push_subscriptions_user_id ON push_subscriptions (user_id);
+      CREATE INDEX idx_push_subscriptions_session_id ON push_subscriptions (session_id);
+
+      -- What has been sent, so a restart or deploy never sends the same
+      -- notification twice. key is e.g. 'daily:2026-12-03' (the user's local date).
+      CREATE TABLE notification_log (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        key     TEXT    NOT NULL,
+        sent_at TEXT    NOT NULL,
+        PRIMARY KEY (user_id, key)
+      );
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

@@ -7,6 +7,7 @@ import { originCheck } from './middleware/originCheck';
 import { securityHeaders } from './middleware/securityHeaders';
 import { serveClient } from './middleware/serveClient';
 import { createAuthModule, sessionMiddleware } from './modules/auth';
+import { createNotificationsModule, createWebPushSender, resolveVapidKeys } from './modules/notifications';
 import { createTasksModule } from './modules/tasks';
 
 /**
@@ -30,6 +31,10 @@ export function createApp(db: DatabaseSync) {
 
   const auth = createAuthModule(db);
   const tasks = createTasksModule(db);
+  const vapid = resolveVapidKeys({ ...config.push, isProduction: config.isProduction, siteOrigin: config.clientOrigin });
+  const notifications = createNotificationsModule(db, tasks.repository, vapid ? createWebPushSender(vapid) : null, {
+    allowAnyEndpoint: config.push.allowAnyEndpoint,
+  });
 
   // Resolves the session cookie (if any) into req.user for every request.
   app.use(sessionMiddleware(auth.service));
@@ -39,6 +44,7 @@ export function createApp(db: DatabaseSync) {
   });
   app.use('/api/auth', auth.router);
   app.use('/api/tasks', tasks.router); // router applies requireAuth
+  app.use('/api/notifications', notifications.router); // router applies requireAuth
 
   // Production: the same server serves the web app (any non-/api GET).
   if (config.serveClient) app.use(serveClient(config.clientDist));
@@ -46,5 +52,5 @@ export function createApp(db: DatabaseSync) {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return { app, modules: { auth, tasks } };
+  return { app, modules: { auth, tasks, notifications }, pushConfigured: vapid !== null };
 }

@@ -2,7 +2,7 @@
 /**
  * Post-deploy smoke test. Runs against a live Life Admin site and checks
  * auth, cookies, per-user isolation, task CRUD, account settings (profile,
- * password, devices), SPA routing and security headers. At the end it
+ * password, devices), notification settings, SPA routing and security headers. At the end it
  * deletes both test accounts, so nothing is left behind.
  *
  * Usage (no dependencies, Node 22+):
@@ -101,6 +101,10 @@ if (isHttps) {
 }
 const health = await fetch(BASE + '/api/health');
 check('Health check OK', health.status === 200);
+const sw = await fetch(`${BASE}/sw.js`);
+check('Service worker served, revalidated on every load', sw.status === 200 && sw.headers.get('cache-control') === 'no-cache', `${sw.status} ${sw.headers.get('cache-control')}`);
+const manifest = await fetch(`${BASE}/manifest.webmanifest`);
+check('Web app manifest served (Home Screen install)', manifest.status === 200 && (await manifest.json().catch(() => ({}))).display === 'standalone');
 const notFound = await fetch(BASE + '/api/does-not-exist');
 check('Unknown API route → JSON 404', notFound.status === 404 && (await notFound.json().catch(() => ({}))).error !== undefined);
 
@@ -172,6 +176,22 @@ check(
   Array.isArray(devices.json) && devices.json.length >= 2 && devices.json.filter((s) => s.current).length === 1,
   devices.text,
 );
+
+// ---- Notifications (as B)
+check('Notification settings require login (401)', (await anon.req('GET', '/api/notifications')).status === 401);
+const notif = await b.req('GET', '/api/notifications');
+check('Notification settings load', notif.status === 200 && typeof notif.json?.settings?.dailySummary === 'boolean', notif.text);
+check('Push notifications are set up on the server (VAPID keys)', notif.json?.push?.configured === true && !!notif.json?.push?.publicKey, 'set VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY');
+const savedSettings = await b.req('PATCH', '/api/notifications/settings', { timezone: 'Europe/London', dailySummaryTime: '09:30' });
+check('Save notification settings', savedSettings.status === 200 && savedSettings.json?.timezone === 'Europe/London' && savedSettings.json?.dailySummaryTime === '09:30', savedSettings.text);
+check('Unknown time zone rejected (400)', (await b.req('PATCH', '/api/notifications/settings', { timezone: 'Nowhere/Special' })).status === 400);
+const foreignEndpoint = await b.req('PUT', '/api/notifications/push', {
+  endpoint: 'https://example.com/not-a-push-service',
+  keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) },
+});
+check('Push endpoints outside the browsers’ push services rejected (400)', foreignEndpoint.status === 400, String(foreignEndpoint.status));
+check('Test notification needs notifications on for this device (400)', (await b.req('POST', '/api/notifications/test')).status === 400);
+
 const wrongCurrent = await b.req('PUT', '/api/auth/password', { currentPassword: 'not-my-password', newPassword: 'irrelevant-123' });
 check('Wrong current password → 400, still logged in', wrongCurrent.status === 400 && (await b.req('GET', '/api/auth/me')).status === 200, String(wrongCurrent.status));
 const newPassword = `${B.password}-changed`;

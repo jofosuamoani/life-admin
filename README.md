@@ -8,6 +8,7 @@ own tasks across life categories (Career, Money, Health, Home, Car, Documents, P
 - **Database:** SQLite, using Node's built-in `node:sqlite` (no native build step)
 - **Shared:** domain types and zod validation used by both sides (`shared/`)
 - **Auth:** email + password (scrypt-hashed), server-side sessions in an HttpOnly cookie
+- **Reminders:** daily summary by Web Push (`web-push`), installable as a Home Screen app
 
 See [BACKLOG.md](BACKLOG.md) for decisions made so far and what's planned or deferred.
 
@@ -84,6 +85,10 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
 | `BACKUPS`        | `true` in production            | Nightly database snapshot (SQLite online backup). |
 | `BACKUP_DIR`     | `<database dir>/backups`        | |
 | `BACKUP_KEEP`    | `14`                            | Snapshots to keep; older ones are deleted. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | dev: generated into `server/data/vapid-dev-keys.json` | Push notification keys (`npm run push:keys`). **Production: set both as secrets**, or push is off. Changing them invalidates every browser's subscription. |
+| `VAPID_SUBJECT`  | the site's origin               | Contact for the push services: an `https://` URL or `mailto:` address. |
+| `NOTIFICATIONS`  | `true`                          | `false` stops the reminder scheduler (API still works). |
+| `PUSH_ALLOW_ANY_ENDPOINT` | `false`                | Testing only: accept push endpoints on any https host (e.g. a local fake push service). Ignored in production. |
 
 ## Authentication
 
@@ -115,7 +120,30 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
   - **Devices:** lists each logged-in browser (e.g. "Chrome on macOS") with when it was last
     active. You can log out one device, or all other devices. Only the browser's User-Agent
     string is stored, never IP addresses.
-  - **Deleting your account** removes the user, their tasks and their sessions.
+  - **Deleting your account** removes the user, their tasks, sessions and notification
+    settings.
+
+## Notifications
+
+- **What's sent:** one **daily summary** per user, at a time they choose (default 8:00 AM in
+  their time zone): tasks due today (listed), plus how many are overdue and due tomorrow.
+  Nothing is sent on days with nothing due. Settings are on the **Settings** page.
+- **How:** standard Web Push, which works in Chrome, Edge, Firefox and Safari on desktop and
+  Android. **iPhone/iPad** (iOS 16.4+) only allows it from the Home Screen app, so Settings
+  shows a step-by-step "Add to Home Screen" guide there. Messages are end-to-end encrypted
+  to the browser and signed with the server's VAPID key.
+- **Per device:** notifications are turned on per browser and tied to that login, so logging
+  a device out (or the session ending) stops them there. The Account page's Devices list shows
+  a bell on devices that get them.
+- **Scheduler:** runs inside the server every minute. A sent-log table makes sure a summary is
+  sent at most once per user per local day, even across restarts and deploys. If the server
+  was down at the chosen time, the summary still goes out up to 2 hours late, otherwise
+  that day is skipped. **The server must stay running**, which is why `fly.toml` keeps one
+  machine always on.
+- **Safety:** the server only sends to the browsers' push services (Google, Mozilla, Apple,
+  Microsoft), so a crafted subscription can't make it call other hosts. Test notifications are
+  limited to 5 per 10 minutes; at most 20 subscribed browsers per account. Dead
+  subscriptions are deleted when a push service reports them gone.
 
 ## REST API
 
@@ -129,9 +157,14 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
 | PATCH  | `/api/auth/me`      | ✔    | `{ name?, email?, currentPassword? }` (password required to change the email) → user |
 | DELETE | `/api/auth/me`      | ✔    | `{ password }` → 204. Deletes the account, its tasks and sessions |
 | PUT    | `/api/auth/password`| ✔    | `{ currentPassword, newPassword }` → `{ otherSessionsEnded }`, sets a new cookie |
-| GET    | `/api/auth/sessions`| ✔    | Logged-in devices: `[{ id, device, current, createdAt, lastActiveAt }]` |
+| GET    | `/api/auth/sessions`| ✔    | Logged-in devices: `[{ id, device, current, createdAt, lastActiveAt, notifications }]` |
 | DELETE | `/api/auth/sessions`| ✔    | Log out all other devices → `{ ended }` |
 | DELETE | `/api/auth/sessions/:id` | ✔ | Log out one other device → 204 |
+| GET    | `/api/notifications` | ✔   | `{ settings: { timezone, dailySummary, dailySummaryTime }, push: { configured, publicKey, thisDevice, otherDevices } }` |
+| PATCH  | `/api/notifications/settings` | ✔ | `{ timezone?, dailySummary?, dailySummaryTime? }` → settings |
+| PUT    | `/api/notifications/push` | ✔ | Browser `PushSubscription` JSON `{ endpoint, keys: { p256dh, auth } }` → 204 (this device on) |
+| DELETE | `/api/notifications/push` | ✔ | This device off → 204 |
+| POST   | `/api/notifications/test` | ✔ | Test notification to this device → `{ sent }` |
 | GET    | `/api/tasks`        | ✔    | Your tasks. Query: `status=all\|open\|completed`, `category=Money` |
 | GET    | `/api/tasks/:id`    | ✔    | One of your tasks (404 otherwise) |
 | POST   | `/api/tasks`        | ✔    | `{ title, category, dueDate?, priority?, completed? }` |
@@ -166,10 +199,15 @@ separate database. Rate-limit counters are also in memory per machine.
 | `DATABASE_PATH` | `fly.toml` (set) | `/data/life-admin.db` (on the volume) |
 | `TRUST_PROXY` | `fly.toml` (set) | `1` (Fly's edge proxy) |
 | `SIGNUP_ALLOWED_EMAILS` | **`fly secrets set`** (you) | Emails allowed to sign up, comma-separated |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **`fly secrets set`** (you) | Push notification keys, from `npm run push:keys`. Without them notifications are off. |
 | `CLIENT_ORIGIN` | only with a custom domain | Defaults to `https://<app>.fly.dev` via Fly's `FLY_APP_NAME` |
 
-There are no secret keys: sessions are random tokens stored in the database. Never commit
-`.env` files or databases (`.gitignore` covers them).
+The only secret keys are the push (VAPID) keys, kept in Fly secrets. Sessions are random
+tokens stored in the database. Never commit `.env` files, keys or databases (`.gitignore`
+covers them).
+
+**The machine stays on** (`min_machines_running = 1`, `auto_stop_machines = "off"`), because
+the reminder scheduler runs inside the app. A stopped machine would send nothing.
 
 First deploy:
 
@@ -180,6 +218,8 @@ fly auth signup                         # or: fly auth login
 fly apps create <app-name>
 fly volumes create life_admin_data --region <region> --size 1
 fly secrets set SIGNUP_ALLOWED_EMAILS="you@example.com"
+npm run push:keys                       # prints a public and a private key
+fly secrets set VAPID_PUBLIC_KEY="<public key>" VAPID_PRIVATE_KEY="<private key>"
 fly deploy --ha=false
 ```
 
@@ -189,7 +229,8 @@ just `fly deploy`.
 
 **After deploying, run the smoke test** against the live site. It checks auth, cookies,
 user isolation, task create/edit/complete/delete, account settings (profile, password,
-devices), page refresh on app routes, and security headers. It deletes both test accounts at
+devices), notification settings (including that push keys are set), the service worker and
+manifest, page refresh on app routes, and security headers. It deletes both test accounts at
 the end. Invite two test emails first:
 
 ```bash
@@ -229,6 +270,7 @@ Dockerfile, fly.toml          Production image and Fly.io config (see "Deploying
 shared/src/
   task.ts                     Task types, enums, zod schemas
   auth.ts                     PublicUser type, signup/login schemas
+  notifications.ts            Notification settings + push subscription schemas
 server/src/
   index.ts                    Entry point: open DB, seed (dev), prune sessions, listen
   app.ts                      Express app: origin check, session middleware, routers
@@ -238,15 +280,19 @@ server/src/
   middleware/                 error handler, rate limiter, origin (CSRF) check, security headers, serve built app
   modules/auth/               users + sessions repos → AuthService → routes, middleware
   modules/tasks/              repository (user-scoped SQL) → service → routes (requireAuth)
+  modules/notifications/      settings/subscriptions/sent-log repo → service → routes; daily summary text,
+                              Web Push sender (endpoint allowlist), scheduler
   types/express.d.ts          req.user / req.sessionId typings
+client/public/                sw.js (service worker: shows push notifications), manifest + Home Screen icons
 client/src/
   api/                        fetch wrapper (401 + network errors) + typed auth/tasks clients
-  lib/                        auth (session state), clock, toast, forms, dates, task helpers
+  lib/                        auth (session state), clock, toast, forms, dates, task helpers, push (browser side)
   components/ui/              generic: Modal, ConfirmDialog, Alert, FormField, EmptyState, Skeleton, …
   components/layout/          Layout (mobile drawer), Sidebar, AuthLayout, RouteGuards
   components/tasks/           TasksProvider (shared data + dialogs), TaskList/Item/Form, badges
   components/account/         Account page parts: edit profile, change password, devices, delete account
-  pages/                      Dashboard, Tasks, Account, Login, Signup, Inbox/Settings (coming soon), 404
+  components/settings/        Notifications on this device, daily summary, iPhone install guide, dashboard prompt
+  pages/                      Dashboard, Tasks, Account, Settings, Login, Signup, Inbox (coming soon), 404
   styles/global.css           Design tokens, components, light/dark themes, responsive rules
 ```
 

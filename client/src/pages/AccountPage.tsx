@@ -8,6 +8,7 @@ import PageHeader from '../components/ui/PageHeader';
 import Spinner from '../components/ui/Spinner';
 import { LogoutIcon, PencilIcon } from '../components/ui/Icons';
 import { useAuth, useCurrentUser } from '../lib/auth';
+import { syncPushOnLoad } from '../lib/push';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { initials } from '../lib/user';
 
@@ -111,7 +112,10 @@ export default function AccountPage() {
       <ChangePasswordDialog
         open={dialog === 'password'}
         onClose={close}
-        onChanged={() => devices.current?.reload()}
+        onChanged={() => {
+          // Changing the password replaces this device's session; reconnect its notifications first.
+          void syncPushOnLoad(user.id).finally(() => devices.current?.reload());
+        }}
       />
       <DeleteAccountDialog
         open={dialog === 'delete'}

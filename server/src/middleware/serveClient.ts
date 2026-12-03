@@ -8,6 +8,7 @@ import express, { type RequestHandler } from 'express';
  * origin check are designed around.
  *
  * - /assets/* have content hashes in their names → cached for a year.
+ * - sw.js and the web app manifest are revalidated on every load.
  * - Any other GET that isn't /api is a client-side route (/tasks, /login, …)
  *   → index.html, never cached, so a deploy takes effect on the next load.
  */
@@ -22,7 +23,15 @@ export function serveClient(distDir: string): express.Router {
     maxAge: '365d',
     index: false,
   });
-  const files = express.static(distDir, { index: false, maxAge: '1h' });
+  const files = express.static(distDir, {
+    index: false,
+    maxAge: '1h',
+    setHeaders(res, filePath) {
+      // The service worker and manifest must update promptly after a deploy.
+      const name = path.basename(filePath);
+      if (name === 'sw.js' || name === 'manifest.webmanifest') res.setHeader('Cache-Control', 'no-cache');
+    },
+  });
 
   const spaFallback: RequestHandler = (req, res, next) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path === '/api' || req.path.startsWith('/api/')) {

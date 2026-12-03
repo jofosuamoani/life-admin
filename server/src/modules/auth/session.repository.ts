@@ -16,6 +16,8 @@ export interface SessionRow {
   userAgent: string;
   createdAt: string;
   lastUsedAt: string;
+  /** Whether a push subscription is attached to this session. */
+  hasPush: boolean;
 }
 
 /**
@@ -78,8 +80,9 @@ export class SessionRepository {
   listForUser(userId: number, now: Date = new Date()): SessionRow[] {
     const rows = this.db
       .prepare(
-        `SELECT id, user_agent, created_at, COALESCE(last_used_at, created_at) AS last_used_at
-         FROM sessions WHERE user_id = ? AND expires_at > ?
+        `SELECT s.id, s.user_agent, s.created_at, COALESCE(s.last_used_at, s.created_at) AS last_used_at,
+                EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_id = s.id) AS has_push
+         FROM sessions s WHERE s.user_id = ? AND s.expires_at > ?
          ORDER BY last_used_at DESC`,
       )
       .all(userId, now.toISOString()) as {
@@ -87,8 +90,15 @@ export class SessionRepository {
       user_agent: string;
       created_at: string;
       last_used_at: string;
+      has_push: number;
     }[];
-    return rows.map((r) => ({ id: r.id, userAgent: r.user_agent, createdAt: r.created_at, lastUsedAt: r.last_used_at }));
+    return rows.map((r) => ({
+      id: r.id,
+      userAgent: r.user_agent,
+      createdAt: r.created_at,
+      lastUsedAt: r.last_used_at,
+      hasPush: r.has_push === 1,
+    }));
   }
 
   extend(id: string, expiresAt: Date): void {

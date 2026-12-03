@@ -66,6 +66,29 @@ function parseSignup(): { mode: SignupMode; allowedEmails: ReadonlySet<string> }
 }
 
 const databasePath = process.env.DATABASE_PATH ?? path.join(serverRoot, 'data', 'life-admin.db');
+
+/**
+ * Web Push (VAPID) keys, from VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (generate
+ * with `npm run push:keys`). In production push is off until they're set.
+ * In development, keys are generated once and kept in server/data (gitignored).
+ */
+function parsePush() {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim() || null;
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim() || null;
+  if (!publicKey !== !privateKey) throw new Error('Set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY, or neither.');
+  return {
+    publicKey,
+    privateKey,
+    /** Contact for the push services (a mailto: or https: URL). Defaults to the site's address. */
+    subject: process.env.VAPID_SUBJECT?.trim() || null,
+    devKeysFile: path.join(path.dirname(databasePath), 'vapid-dev-keys.json'),
+    /**
+     * Development/testing only: accept push endpoints on any https host (normally
+     * only the browsers' push services are allowed). Never honoured in production.
+     */
+    allowAnyEndpoint: !isProduction && process.env.PUSH_ALLOW_ANY_ENDPOINT === 'true',
+  };
+}
 const secureCookie = process.env.SECURE_COOKIES ? process.env.SECURE_COOKIES === 'true' : isProduction;
 const clientDist = path.resolve(serverRoot, '..', 'client', 'dist');
 
@@ -95,6 +118,13 @@ export const config = {
     dir: process.env.BACKUP_DIR ?? path.join(path.dirname(databasePath), 'backups'),
     keep: Number(process.env.BACKUP_KEEP ?? 14),
     intervalMs: 24 * 60 * 60 * 1000,
+  },
+  push: parsePush(),
+  notifications: {
+    /** Runs the reminder scheduler (off for one-off scripts). */
+    enabled: process.env.NOTIFICATIONS !== 'false',
+    /** How often the scheduler checks whose summary time has come. */
+    tickMs: Number(process.env.NOTIFICATIONS_TICK_MS ?? 60 * 1000),
   },
   session: {
     /**

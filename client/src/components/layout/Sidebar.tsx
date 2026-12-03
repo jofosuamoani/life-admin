@@ -80,7 +80,6 @@ export default function Sidebar({ id, open, onClose }: Props) {
         <NavLink to="/settings" className={navClass}>
           <SettingsIcon />
           <span>Settings</span>
-          <span className="nav-badge">Soon</span>
         </NavLink>
       </nav>
 

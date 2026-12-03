@@ -144,6 +144,7 @@ export class AuthService {
       current: s.id === currentSessionId,
       createdAt: s.createdAt,
       lastActiveAt: s.lastUsedAt,
+      notifications: s.hasPush,
     }));
   }
 

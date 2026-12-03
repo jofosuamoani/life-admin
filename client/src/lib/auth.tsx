@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { DeleteAccountInput, LoginInput, PublicUser, SignupInput } from '@life-admin/shared';
 import { authApi } from '../api/auth';
 import { NETWORK_ERROR_MESSAGE, setUnauthorizedHandler } from '../api/http';
+import { forgetPush } from './push';
 import { forgetTaskCountHint } from './taskCountHint';
 import { useOnReturn } from './useOnReturn';
 
@@ -139,7 +140,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const deleteAccount = useCallback(async (input: DeleteAccountInput) => {
     const deletedId = user?.id;
     await authApi.deleteAccount(input);
-    if (deletedId !== undefined) forgetTaskCountHint(deletedId);
+    if (deletedId !== undefined) {
+      forgetTaskCountHint(deletedId);
+      forgetPush(deletedId);
+    }
     setUser(null);
     setStatus('unauthenticated');
     setSignedOutBy('account-deleted');

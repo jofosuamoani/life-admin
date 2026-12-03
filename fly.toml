@@ -18,13 +18,17 @@ primary_region = "iad"      # pick the region closest to you: `fly platform regi
   TRUST_PROXY = "1"         # Fly's edge proxy is exactly one hop in front of the app
   # SIGNUP_ALLOWED_EMAILS is set as a secret (keeps emails out of git):
   #   fly secrets set SIGNUP_ALLOWED_EMAILS="you@example.com,friend@example.com"
+  # Push notification keys are secrets too (generate with `npm run push:keys`):
+  #   fly secrets set VAPID_PUBLIC_KEY="..." VAPID_PRIVATE_KEY="..."
 
 [http_service]
   internal_port = 8080
   force_https = true        # http:// redirects to https://
-  auto_stop_machines = "stop"
+  # Always on: the reminder scheduler runs inside the app, so a stopped machine
+  # would send no notifications. (Costs a few dollars a month at this size.)
+  auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 0  # stops when idle to save money; first request after wakes it (~1-2 s)
+  min_machines_running = 1
 
   [[http_service.checks]]
     grace_period = "10s"

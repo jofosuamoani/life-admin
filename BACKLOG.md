@@ -53,7 +53,8 @@ and the decision log ("Deployment prep").*
 - [ ] Email verification (needs an email provider, e.g. Resend or Postmark). Then always say
       "check your email" on signup, so it no longer reveals which emails are registered.
 - [ ] CAPTCHA on signup (e.g. Cloudflare Turnstile). The CSP will need its domain added.
-- [ ] Password reset (see Accounts). Without it, a forgotten password means asking the owner.
+- [ ] Password reset (see Accounts). Without it, a forgotten password means asking the owner,
+      who runs the reset command on the server.
 - [ ] Off-site backups (e.g. Litestream to S3/R2). Today's snapshots and Fly's volume snapshots
       both live with Fly.
 - [ ] Uptime monitoring/alerts (e.g. a free health-check pinger on `/api/health`).
@@ -87,7 +88,7 @@ and the decision log ("Deployment prep").*
 
 - [ ] Password reset ("forgot password"). *(Skipped 2026-11-16: needs an email service, and
       Resend can only email other people from a domain we own. Until then, a forgotten password
-      means the owner resets it in the database. Options when it's needed: email reset via Resend
+      means the owner runs `reset-password` on the server (added 2026-12-04). Options when it's needed: email reset via Resend
       plus a custom domain, or an owner-issued one-time reset link from a server command.)*
 - [x] Change password, and **revoke other sessions** when it changes. *(Done 2026-11-16: all
       other devices are logged out, and this one gets a new session token.)*
@@ -231,6 +232,15 @@ Notes to carry forward when building these:
 ---
 
 ## Decision log
+
+### Owner password reset command (2026-12-04)
+
+| Decision | Why |
+|---|---|
+| **A server command, `reset-password`, sets a new password** (the owner forgot theirs). Run over `fly ssh console`. | No email service yet, so there's no self-service reset. A command keeps it owner-only with no new web endpoint to attack. |
+| **The password is typed at a hidden prompt**, never passed as an argument. | Keeps it out of shell history, process lists, logs and chat. |
+| **It logs the account out everywhere** (which also turns off its notifications until the next login). | Same rule as changing the password: if the account was at risk, no old session keeps working. |
+| **When run as root it switches to the `node` user.** It doesn't run migrations or the restore step. | Files SQLite creates stay writable by the server, and a one-off command can't replace the live database while the server is running. |
 
 ### Deployment prep (2026-11-05)
 

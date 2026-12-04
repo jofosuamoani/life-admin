@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/index.ts",
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --format=esm --packages=external --alias:@life-admin/shared=../shared/src/index.ts --sourcemap --outfile=dist/index.js",
+    "build": "esbuild src/index.ts src/scripts/reset-password.ts --bundle --platform=node --target=node22 --format=esm --packages=external --alias:@life-admin/shared=../shared/src/index.ts --sourcemap --outbase=src --outdir=dist",
     "start": "node --enable-source-maps dist/index.js",
     "typecheck": "tsc --noEmit",
     "db:reset": "tsx src/db/reset.ts",
+    "reset-password": "tsx src/scripts/reset-password.ts",
     "push:keys": "web-push generate-vapid-keys"
   },
   "dependencies": {

@@ -120,6 +120,8 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
   - **Devices:** lists each logged-in browser (e.g. "Chrome on macOS") with when it was last
     active. You can log out one device, or all other devices. Only the browser's User-Agent
     string is stored, never IP addresses.
+  - **Forgotten password:** no self-service reset yet (it needs email). The owner sets a new
+    one with a server command (see Deploying → Forgotten password).
   - **Deleting your account** removes the user, their tasks, sessions and notification
     settings.
 
@@ -260,6 +262,17 @@ To restore:
   same way.
 - **Restore a whole volume:** `fly volumes snapshots list <volume-id>`, then create a new
   volume from a snapshot.
+
+**Forgotten password:** there's no emailed reset link yet, so set a new one from a shell on
+the server. It asks for the password at a hidden prompt and logs the account out of every
+device:
+
+```bash
+fly ssh console
+node server/dist/scripts/reset-password.js you@example.com
+```
+
+Locally: `npm run reset-password -w server -- you@example.com`.
 
 **Logs:** `fly logs`. **Shell:** `fly ssh console`.
 

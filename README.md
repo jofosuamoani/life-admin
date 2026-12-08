@@ -187,6 +187,41 @@ curl -c jar.txt -X POST localhost:4000/api/auth/login -H 'Content-Type: applicat
 curl -b jar.txt localhost:4000/api/tasks
 ```
 
+## Testing
+
+```bash
+npm test             # everything, once (about 25 seconds)
+npm run test:watch   # re-runs affected tests as you edit
+```
+
+[Vitest](https://vitest.dev) runs three projects from the root `vitest.config.ts`:
+
+- **server**: the real Express app with real routes and SQLite, each test on a fresh
+  in-memory database and a random port (`server/test/`). Covers data isolation between
+  users, sign-up/login/sessions and their limits, account settings, tasks, notifications and
+  the daily summary (with a fake push sender), and the `reset-password` command. Unit tests
+  sit next to the code (`*.test.ts`).
+- **shared**: the validation rules used by both sides.
+- **client**: React in jsdom with Testing Library, against a fake API (`client/src/test/`).
+  Covers where logging in and out sends you, the login and task forms, sorting and date
+  helpers, and which devices get the iPhone guide or the Install app button.
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the typecheck, the tests and the build on
+every push and pull request. Actions are pinned to exact commits.
+
+**Deploying from GitHub (optional, off by default).** Once the checks pass on `main`, the
+workflow can run `fly deploy` for you:
+
+1. Create a deploy token: `fly tokens create deploy -x 999999h`.
+2. On GitHub → Settings → Secrets and variables → Actions:
+   - **Secrets:** add `FLY_API_TOKEN` with the token.
+   - **Variables:** add `AUTO_DEPLOY` = `true`.
+
+From then on every push to `main` that passes is deployed; a failing one never is. To stop,
+delete the variable (or set it to anything else). Until then, deploy by hand with `fly deploy`.
+
 ## Deploying to Fly.io
 
 Production is **one Fly machine** running one Node server. It serves the built web app and
@@ -284,6 +319,8 @@ Locally: `npm run reset-password -w server -- you@example.com`.
 
 ```
 Dockerfile, fly.toml          Production image and Fly.io config (see "Deploying to Fly.io")
+vitest.config.ts              Test projects: server, shared, client (see "Testing")
+.github/workflows/ci.yml      Typecheck, test, build on every push; optional deploy
 shared/src/
   task.ts                     Task types, enums, zod schemas
   auth.ts                     PublicUser type, signup/login schemas

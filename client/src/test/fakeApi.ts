@@ -1,0 +1,90 @@
+/**
+ * A small in-memory stand-in for the server, installed as `fetch`, so pages
+ * can be tested end to end in the browser code (routing, auth state, forms)
+ * without a real server.
+ */
+import { vi } from 'vitest';
+import type { PublicUser, Task } from '@life-admin/shared';
+
+export const USER: PublicUser = { id: 1, name: 'Alice Smith', email: 'alice@example.com', createdAt: '2026-01-01T00:00:00.000Z' };
+export const PASSWORD = 'correct-horse-1';
+
+export interface FakeApi {
+  signedIn: boolean;
+  tasks: Task[];
+  calls: { method: string; path: string; body: any }[];
+}
+
+export function installFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
+  const api: FakeApi = { signedIn: false, tasks: [], calls: [], ...initial };
+  const json = (status: number, body?: unknown) =>
+    new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = new URL(String(input), 'http://localhost');
+      const path = url.pathname.replace(/^\/api/, '');
+      const method = init.method ?? 'GET';
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      api.calls.push({ method, path, body });
+      const route = `${method} ${path}`;
+
+      if (route === 'POST /auth/login') {
+        if (body.email === USER.email && body.password === PASSWORD) {
+          api.signedIn = true;
+          return json(200, USER);
+        }
+        return json(401, { error: 'Invalid email or password' });
+      }
+      if (route === 'POST /auth/logout') {
+        api.signedIn = false;
+        return json(204);
+      }
+      if (!api.signedIn) return json(401, { error: 'Not logged in' });
+
+      if (route === 'GET /auth/me') return json(200, USER);
+      if (route === 'GET /tasks') return json(200, api.tasks);
+      if (route === 'POST /tasks') {
+        const task: Task = {
+          id: api.tasks.length + 1,
+          completed: false,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          priority: 'Medium',
+          dueDate: null,
+          ...body,
+        };
+        api.tasks.push(task);
+        return json(201, task);
+      }
+      if (route === 'GET /notifications') {
+        return json(200, {
+          settings: { timezone: 'Europe/London', dailySummary: true, dailySummaryTime: '08:00' },
+          push: { configured: true, publicKey: 'BKey', thisDevice: false, otherDevices: 0 },
+        });
+      }
+      if (route === 'GET /auth/sessions') return json(200, []);
+      return json(404, { error: `No fake for ${route}` });
+    }),
+  );
+  return api;
+}
+
+let nextId = 100;
+export function makeTask(overrides: Partial<Task> = {}): Task {
+  return {
+    id: nextId++,
+    title: 'A task',
+    category: 'Personal',
+    priority: 'Medium',
+    dueDate: null,
+    completed: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}

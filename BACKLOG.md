@@ -21,9 +21,9 @@ and the decision log ("Deployment prep").*
 - [x] Put the project in git and on GitHub. *(Done 2026-11-05: public repo
       https://github.com/jofosuamoani/life-admin, branch `main`. Each finished change is committed
       and pushed. Deploying stays a manual `fly deploy`.)*
-- [ ] Auto-deploy from GitHub (a GitHub Action running `fly deploy` on push to `main`, with a
-      `FLY_API_TOKEN` repo secret). Best added together with CI (typecheck, build, tests) so a
-      broken push can't go live.
+- [x] Auto-deploy from GitHub. *(Built 2026-12-08, **off until the owner turns it on**: set the
+      `FLY_API_TOKEN` secret and the `AUTO_DEPLOY=true` variable; see README → "Continuous
+      integration". Only pushes that pass the checks are deployed.)*
 - [x] Run with `NODE_ENV=production`: Secure cookies, and the **demo account is disabled**.
       *(Done 2026-11-05: set in `fly.toml`. Checked that the demo login fails in production.)*
 - [x] Serve over **HTTPS**. *(Done 2026-11-05: Fly terminates TLS. `force_https` redirects http,
@@ -65,8 +65,9 @@ and the decision log ("Deployment prep").*
 
 ### 🔐 Security
 
-- [ ] **Automated tests for data isolation** (User A can't read, change or delete User B's
-      tasks) and for auth. Highest priority: everything is verified manually with curl today.
+- [x] **Automated tests for data isolation** (User A can't read, change or delete User B's
+      tasks) and for auth. *(Done 2026-12-08: `server/test/isolation.test.ts` and `auth.test.ts`,
+      run on every push by CI.)*
 - [ ] Per-email login cap across all IPs (e.g. 20/hour) and/or a CAPTCHA after repeated
       failures, against attacks spread across many IPs (botnets). The current limits are per IP + email and per IP.
 - [ ] Re-enter password before sensitive actions (connecting Gmail, viewing documents), once
@@ -156,9 +157,13 @@ and the decision log ("Deployment prep").*
 - [ ] Audit `global.css` for rules overridden by a later generic rule with the same selector
       weight (`.input`, `.icon-button`, `.button`). Two bugs so far: the sidebar X and the
       category filter width.
-- [ ] Automated test suite and CI (typecheck, build, tests on every change). Includes **frontend
-      tests** (e.g. Vitest + Testing Library) for the task dialogs, auth forms and redirect rules;
-      the UI is currently verified by manual testing only.
+- [x] Automated test suite and CI (typecheck, build, tests on every change). *(Done 2026-12-08:
+      Vitest, 167 tests across server, shared and client; GitHub Actions. See decision log.)*
+- [ ] Not covered by automated tests yet: the Account page dialogs, the Dashboard and Tasks pages'
+      UI (filters, sort control), Settings cards other than Install app, the service worker, real
+      push delivery and real browsers (Safari, Android). Those were checked by hand or with
+      one-off browser scripts. Browser end-to-end tests (e.g. Playwright) could cover them.
+- [ ] Test coverage report (`@vitest/coverage-v8`) to spot untested code.
 - [ ] No linter (ESLint, including the React hooks rules) is configured.
 - [x] Each page fetched its own copy of tasks. *(Fixed 2026-11-04: one shared `TasksProvider`
       for the signed-in area.)*
@@ -235,6 +240,20 @@ Notes to carry forward when building these:
 ---
 
 ## Decision log
+
+### Automated tests and CI (2026-12-08)
+
+| Decision | Why |
+|---|---|
+| **Vitest for everything** (server, shared, client), one `npm test` from the root. | Works with TypeScript and the Vite/React setup without extra build steps; one tool, one command. Versions chosen were at least two weeks old (Vitest 5.1.1, jsdom 29.1.1: newer jsdom needs Node 24.15+). |
+| **Server tests use the real app** (all middleware, routes and SQL) on an in-memory database and a random port, instead of mocking repositories. | Data isolation, cookies, CSRF and rate limits live in the wiring between layers; mocks would hide exactly the bugs that matter. Each test gets a fresh app, so tests don't share state. |
+| **No supertest:** a ~40-line client over `fetch` keeps a cookie like a browser. | One less dependency; Node's fetch is enough. |
+| **Push is faked in tests** (`createApp(db, { push })`). | No network calls or real keys in tests; the fake records what would have been sent and can simulate "gone" subscriptions. |
+| **Client tests run the whole `<App>` against a fake API** for login/logout routing, plus focused tests of forms and helpers. | Redirect rules span the router, auth state and pages; testing them together catches more. |
+| **Checked that the tests catch real bugs:** a delete that ignored the owner, an open redirect after login, and a summary sent all day were each introduced on purpose and each made tests fail. | A test suite that passes no matter what is worse than none. |
+| **CI pins GitHub Actions to commit SHAs** and gives the workflow read-only repo access. | Public repo: a moved tag on a third-party action can't change what runs. |
+| **Auto-deploy is built but off** until the owner sets `AUTO_DEPLOY=true` and a `FLY_API_TOKEN` secret. | Deploying stays the owner's decision; the workflow only deploys pushes that passed the checks, one at a time. |
+| **No linter yet.** | Separate change; would add noise to this one. Still in the backlog. |
 
 ### Install app button (2026-12-07)
 

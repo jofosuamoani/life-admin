@@ -7,7 +7,12 @@ import { originCheck } from './middleware/originCheck';
 import { securityHeaders } from './middleware/securityHeaders';
 import { serveClient } from './middleware/serveClient';
 import { createAuthModule, sessionMiddleware } from './modules/auth';
-import { createNotificationsModule, createWebPushSender, resolveVapidKeys } from './modules/notifications';
+import {
+  createNotificationsModule,
+  createWebPushSender,
+  resolveVapidKeys,
+  type PushSender,
+} from './modules/notifications';
 import { createTasksModule } from './modules/tasks';
 
 /**
@@ -15,7 +20,11 @@ import { createTasksModule } from './modules/tasks';
  * exposes a router; future modules (inbox, calendar, documents,
  * assistant) get mounted here the same way, behind requireAuth.
  */
-export function createApp(db: DatabaseSync) {
+export function createApp(
+  db: DatabaseSync,
+  /** For tests: replace the real Web Push sender (null turns push off). */
+  options: { push?: PushSender | null } = {},
+) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -31,8 +40,14 @@ export function createApp(db: DatabaseSync) {
 
   const auth = createAuthModule(db);
   const tasks = createTasksModule(db);
-  const vapid = resolveVapidKeys({ ...config.push, isProduction: config.isProduction, siteOrigin: config.clientOrigin });
-  const notifications = createNotificationsModule(db, tasks.repository, vapid ? createWebPushSender(vapid) : null, {
+  const push =
+    options.push !== undefined
+      ? options.push
+      : (() => {
+          const vapid = resolveVapidKeys({ ...config.push, isProduction: config.isProduction, siteOrigin: config.clientOrigin });
+          return vapid ? createWebPushSender(vapid) : null;
+        })();
+  const notifications = createNotificationsModule(db, tasks.repository, push, {
     allowAnyEndpoint: config.push.allowAnyEndpoint,
   });
 
@@ -52,5 +67,5 @@ export function createApp(db: DatabaseSync) {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return { app, modules: { auth, tasks, notifications }, pushConfigured: vapid !== null };
+  return { app, modules: { auth, tasks, notifications }, pushConfigured: push !== null };
 }

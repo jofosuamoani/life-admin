@@ -2,7 +2,7 @@
   "name": "life-admin",
   "version": "0.1.0",
   "private": true,
-  "description": "Life Admin — a personal life-management dashboard",
+  "description": "Life Admin \u2014 a personal life-management dashboard",
   "workspaces": [
     "shared",
     "server",
@@ -17,6 +17,8 @@
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w client && npm run build -w server",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "test": "NODE_OPTIONS=--disable-warning=ExperimentalWarning vitest run",
+    "test:watch": "NODE_OPTIONS=--disable-warning=ExperimentalWarning vitest",
     "db:reset": "npm run db:reset -w server",
     "start": "npm run start -w server",
     "smoke": "node scripts/smoke-test.mjs",
@@ -24,6 +26,7 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.1"
   }
 }

@@ -193,6 +193,9 @@ and the decision log ("Deployment prep").*
 - [ ] Reminders a few days before a due date, chosen per task (e.g. passport renewal: 30 days
       before). Needs a reminder field on tasks and its own sent-log keys.
 - [ ] In-app notifications (bell or the Inbox page), for people who don't turn on push.
+- [ ] Android was checked with Chrome on desktop plus an emulated Android phone (Chrome's real
+      install offer and a simulated one). Do a manual check of Install app and push on a real
+      Android phone after deploying.
 - [ ] Calendar feed: a private `.ics` URL that Google/Apple Calendar subscribe to, so due dates
       show up with the calendar's own alerts. Needs a revocable per-user secret token.
 - [ ] "Mark done" and "Snooze" buttons on the notification itself (the service worker would call
@@ -232,6 +235,14 @@ Notes to carry forward when building these:
 ---
 
 ## Decision log
+
+### Install app button (2026-12-07)
+
+| Decision | Why |
+|---|---|
+| **Settings shows an "Install app" card when the browser offers to install** (Chrome/Edge on Android and desktop), using the browser's own dialog. Wording says "home screen" on Android, "this computer" elsewhere. | On Android, installing is optional (push works in a normal tab) and hidden in Chrome's ⋮ menu; one tap is easier. Safari and Firefox never offer it, so the card stays hidden there; iPhone keeps its Add to Home Screen guide. |
+| **The browser's own install banner is suppressed** in favour of our button. | The offer is kept for the button; Chrome's mini-banner is being phased out anyway. |
+| **Not shown on the dashboard.** | The dashboard already has the reminders prompt; installing is a nice-to-have, not a need. |
 
 ### Owner password reset command (2026-12-04)
 

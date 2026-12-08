@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './lib/auth';
 import { ClockProvider } from './lib/clock';
+import './lib/install'; // listens for the browser's install offer from page load
 import { ToastProvider } from './lib/toast';
 import './styles/global.css';
 

@@ -134,6 +134,10 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
   Android. **iPhone/iPad** (iOS 16.4+) only allows it from the Home Screen app, so Settings
   shows a step-by-step "Add to Home Screen" guide there. Messages are end-to-end encrypted
   to the browser and signed with the server's VAPID key.
+- **Installing the app:** where the browser offers it (Chrome and Edge on Android and desktop),
+  Settings shows an **Install app** button that opens the browser's own install dialog. It's
+  optional: on Android, push works from a normal tab. Safari and Firefox don't offer this, so
+  the card is hidden there (iPhone gets the guide instead).
 - **Per device:** notifications are turned on per browser and tied to that login, so logging
   a device out (or the session ending) stops them there. The Account page's Devices list shows
   a bell on devices that get them.
@@ -304,7 +308,7 @@ client/src/
   components/layout/          Layout (mobile drawer), Sidebar, AuthLayout, RouteGuards
   components/tasks/           TasksProvider (shared data + dialogs), TaskList/Item/Form, badges
   components/account/         Account page parts: edit profile, change password, devices, delete account
-  components/settings/        Notifications on this device, daily summary, iPhone install guide, dashboard prompt
+  components/settings/        Notifications on this device, daily summary, iPhone install guide, Install app button, dashboard prompt
   pages/                      Dashboard, Tasks, Account, Settings, Login, Signup, Inbox (coming soon), 404
   styles/global.css           Design tokens, components, light/dark themes, responsive rules
 ```

@@ -6,9 +6,10 @@ import {
   type TaskCategory,
   type TaskPriority,
   type TaskQuery,
+  type TaskRepeat,
 } from '@life-admin/shared';
 
-export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>>;
+export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt' | 'repeatedFrom'>>;
 
 /**
  * Persistence contract for tasks. The service layer depends on this
@@ -21,10 +22,14 @@ export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>>;
 export interface TaskRepository {
   list(userId: number, query?: Partial<TaskQuery>): Task[];
   findById(userId: number, id: number): Task | null;
-  create(userId: number, input: CreateTaskInput): Task;
+  create(userId: number, input: CreateTaskInput, options?: { repeatedFrom?: number }): Task;
   update(userId: number, id: number, patch: TaskPatch): Task | null;
   delete(userId: number, id: number): boolean;
   count(userId: number): number;
+  /** The still-open repeat that completing task `id` created, if any. */
+  findOpenRepeatOf(userId: number, id: number): Task | null;
+  /** Runs `fn` so that its changes are saved all together or not at all. */
+  transaction<T>(fn: () => T): T;
 }
 
 interface TaskRow {
@@ -34,6 +39,9 @@ interface TaskRow {
   due_date: string | null;
   priority: string;
   completed: number;
+  notes: string;
+  repeat: string;
+  repeated_from: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -46,6 +54,9 @@ function toTask(row: TaskRow): Task {
     dueDate: row.due_date,
     priority: row.priority as TaskPriority,
     completed: row.completed === 1,
+    notes: row.notes,
+    repeat: row.repeat as TaskRepeat,
+    repeatedFrom: row.repeated_from,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -87,15 +98,20 @@ export class SqliteTaskRepository implements TaskRepository {
     return row ? toTask(row) : null;
   }
 
-  create(userId: number, input: CreateTaskInput): Task {
+  create(userId: number, input: CreateTaskInput, options: { repeatedFrom?: number } = {}): Task {
     const data = createTaskSchema.parse(input);
     const now = new Date().toISOString();
     const result = this.db
       .prepare(
-        `INSERT INTO tasks (user_id, title, category, due_date, priority, completed, created_at, updated_at)
-         VALUES (:userId, :title, :category, :dueDate, :priority, :completed, :now, :now)`,
+        `INSERT INTO tasks (user_id, title, category, due_date, priority, completed, notes, repeat, repeated_from,
+                            created_at, updated_at)
+         VALUES (:userId, :title, :category, :dueDate, :priority, :completed, :notes, :repeat, :repeatedFrom,
+                 :now, :now)`,
       )
       .run({
+        notes: data.notes,
+        repeat: data.repeat,
+        repeatedFrom: options.repeatedFrom ?? null,
         userId,
         title: data.title,
         category: data.category,
@@ -116,10 +132,13 @@ export class SqliteTaskRepository implements TaskRepository {
       .prepare(
         `UPDATE tasks
          SET title = :title, category = :category, due_date = :dueDate,
-             priority = :priority, completed = :completed, updated_at = :updatedAt
+             priority = :priority, completed = :completed, notes = :notes, repeat = :repeat,
+             updated_at = :updatedAt
          WHERE id = :id AND user_id = :userId`,
       )
       .run({
+        notes: next.notes,
+        repeat: next.repeat,
         id,
         userId,
         title: next.title,
@@ -140,5 +159,24 @@ export class SqliteTaskRepository implements TaskRepository {
   count(userId: number): number {
     const row = this.db.prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ?').get(userId) as { n: number };
     return Number(row.n);
+  }
+
+  findOpenRepeatOf(userId: number, id: number): Task | null {
+    const row = this.db
+      .prepare('SELECT * FROM tasks WHERE repeated_from = ? AND user_id = ? AND completed = 0 ORDER BY id DESC LIMIT 1')
+      .get(id, userId) as unknown as TaskRow | undefined;
+    return row ? toTask(row) : null;
+  }
+
+  transaction<T>(fn: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = fn();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
   }
 }

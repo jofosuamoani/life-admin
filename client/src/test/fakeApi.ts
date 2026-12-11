@@ -13,6 +13,8 @@ export interface FakeApi {
   signedIn: boolean;
   tasks: Task[];
   calls: { method: string; path: string; body: any }[];
+  /** Runs after a task is updated, to imitate what else the server does. */
+  onPatch?: (task: Task, body: any) => void;
 }
 
 export function installFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
@@ -56,10 +58,21 @@ export function installFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
           updatedAt: new Date().toISOString(),
           priority: 'Medium',
           dueDate: null,
+          notes: '',
+          repeat: 'none',
+          repeatedFrom: null,
           ...body,
         };
         api.tasks.push(task);
         return json(201, task);
+      }
+      const patch = route.match(/^PATCH \/tasks\/(\d+)$/);
+      if (patch) {
+        const task = api.tasks.find((t) => t.id === Number(patch[1]));
+        if (!task) return json(404, { error: 'Task not found' });
+        Object.assign(task, body);
+        api.onPatch?.(task, body);
+        return json(200, { ...task });
       }
       if (route === 'GET /notifications') {
         return json(200, {
@@ -83,6 +96,9 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     priority: 'Medium',
     dueDate: null,
     completed: false,
+    notes: '',
+    repeat: 'none',
+    repeatedFrom: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,

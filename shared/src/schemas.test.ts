@@ -5,7 +5,9 @@ import {
   formatWait,
   isValidTimeZone,
   loginSchema,
+  nextDueDate,
   pushSubscriptionSchema,
+  REPEAT_NEEDS_DUE_DATE,
   signupSchema,
   TIME_OF_DAY_PATTERN,
   updateTaskSchema,
@@ -33,7 +35,37 @@ describe('tasks', () => {
       priority: 'Medium',
       dueDate: null,
       completed: false,
+      notes: '',
+      repeat: 'none',
     });
+  });
+
+  it('a repeating task needs a due date', () => {
+    const res = createTaskSchema.safeParse({ title: 'x', category: 'Home', repeat: 'yearly' });
+    expect(res.success).toBe(false);
+    expect(res.error?.issues[0]).toMatchObject({ path: ['dueDate'], message: REPEAT_NEEDS_DUE_DATE });
+    expect(createTaskSchema.safeParse({ title: 'x', category: 'Home', repeat: 'yearly', dueDate: '2027-01-01' }).success).toBe(true);
+    expect(createTaskSchema.safeParse({ title: 'x', category: 'Home', repeat: 'daily', dueDate: '2027-01-01' }).success).toBe(false);
+  });
+
+  it('notes are trimmed and at most 2000 characters', () => {
+    expect(createTaskSchema.parse({ title: 'x', category: 'Home', notes: '  ref 123 \n' }).notes).toBe('ref 123');
+    expect(createTaskSchema.safeParse({ title: 'x', category: 'Home', notes: 'n'.repeat(2001) }).success).toBe(false);
+  });
+
+  it.each([
+    ['2027-03-10', 'weekly', '2027-03-17'],
+    ['2027-12-29', 'weekly', '2028-01-05'],
+    ['2027-01-15', 'monthly', '2027-02-15'],
+    ['2027-01-31', 'monthly', '2027-02-28'],
+    ['2028-01-31', 'monthly', '2028-02-29'],
+    ['2027-11-30', 'quarterly', '2028-02-29'],
+    ['2027-08-31', 'half-yearly', '2028-02-29'],
+    ['2027-12-15', 'monthly', '2028-01-15'],
+    ['2028-02-29', 'yearly', '2029-02-28'],
+    ['2027-06-01', 'yearly', '2028-06-01'],
+  ] as const)('nextDueDate(%s, %s) → %s', (from, repeat, expected) => {
+    expect(nextDueDate(from, repeat)).toBe(expected);
   });
 
   it('rejects impossible dates and unknown categories', () => {

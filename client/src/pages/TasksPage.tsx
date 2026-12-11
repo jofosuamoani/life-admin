@@ -65,7 +65,7 @@ export default function TasksPage() {
   const matching = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tasks.filter(
-      (t) => (category === 'all' || t.category === category) && (!q || t.title.toLowerCase().includes(q)),
+      (t) => (category === 'all' || t.category === category) && (!q || t.title.toLowerCase().includes(q) || t.notes.toLowerCase().includes(q)),
     );
   }, [tasks, category, query]);
 

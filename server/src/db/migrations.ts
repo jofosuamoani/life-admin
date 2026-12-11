@@ -128,6 +128,18 @@ const migrations: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 5,
+    name: 'add_task_notes_and_repeat',
+    sql: `
+      ALTER TABLE tasks ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+      -- 'none', 'weekly', 'monthly', 'quarterly', 'half-yearly' or 'yearly'.
+      ALTER TABLE tasks ADD COLUMN repeat TEXT NOT NULL DEFAULT 'none';
+      -- The task whose completion created this one, so reopening it can undo that.
+      ALTER TABLE tasks ADD COLUMN repeated_from INTEGER REFERENCES tasks (id) ON DELETE SET NULL;
+      CREATE INDEX idx_tasks_repeated_from ON tasks (repeated_from);
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

@@ -23,15 +23,21 @@ function daysFromToday(offset: number): string {
 }
 
 const seedTasks: CreateTaskInput[] = [
-  { title: 'Renew passport', category: 'Documents', dueDate: daysFromToday(21), priority: 'High' },
+  {
+    title: 'Renew passport',
+    category: 'Documents',
+    dueDate: daysFromToday(21),
+    priority: 'High',
+    notes: 'Need two new photos and the old passport. Check the fee on gov site first.',
+  },
   { title: 'Book annual physical', category: 'Health', dueDate: daysFromToday(5), priority: 'Medium' },
   { title: 'Car oil change', category: 'Car', dueDate: daysFromToday(-2), priority: 'Medium' },
-  { title: 'Pay credit card bill', category: 'Money', dueDate: daysFromToday(0), priority: 'High' },
+  { title: 'Pay credit card bill', category: 'Money', dueDate: daysFromToday(0), priority: 'High', repeat: 'monthly' },
   { title: 'Update resume with recent projects', category: 'Career', dueDate: daysFromToday(10), priority: 'Low' },
   { title: 'Replace smoke detector batteries', category: 'Home', dueDate: daysFromToday(3), priority: 'Medium' },
   { title: 'Review monthly budget', category: 'Money', dueDate: daysFromToday(-5), priority: 'Medium', completed: true },
   { title: "Call grandma for her birthday", category: 'Personal', dueDate: daysFromToday(1), priority: 'High' },
-  { title: 'Renew car registration', category: 'Car', dueDate: daysFromToday(30), priority: 'Low' },
+  { title: 'Renew car registration', category: 'Car', dueDate: daysFromToday(30), priority: 'Low', repeat: 'yearly' },
   { title: 'File home insurance documents', category: 'Documents', dueDate: null, priority: 'Low', completed: true },
 ];
 

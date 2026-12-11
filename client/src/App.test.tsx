@@ -127,3 +127,41 @@ describe('signed in', () => {
     await waitFor(() => expect(location).toBe('/tasks'));
   });
 });
+
+describe('repeating tasks', () => {
+  it('completing one shows the next one, and says when it’s due', async () => {
+    const rent = makeTask({ title: 'Pay rent', repeat: 'monthly', dueDate: '2027-03-31', notes: 'Standing order failed' });
+    const api = installFakeApi({ signedIn: true, tasks: [rent] });
+    // What the server does: the next one is added and takes over the repeat.
+    api.onPatch = (task, body) => {
+      if (body.completed && task.repeat !== 'none') {
+        api.tasks.push(makeTask({ title: 'Pay rent', repeat: 'monthly', dueDate: '2027-04-30', repeatedFrom: task.id }));
+        task.repeat = 'none';
+      }
+    };
+    renderApp('/tasks?status=all');
+    expect(await screen.findByText('Standing order failed')).toBeInTheDocument();
+    expect(screen.getByText('Every month')).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark “Pay rent” as done' }));
+    expect(await screen.findByText(/Task completed\. Next one due/)).toBeInTheDocument();
+    const after = api.calls.map((c) => `${c.method} ${c.path}`);
+    expect(after.slice(after.indexOf(`PATCH /tasks/${rent.id}`))).toContain('GET /tasks');
+    // The done one (with Undo available) and the next one, still to do.
+    await waitFor(() => expect(screen.getAllByRole('checkbox', { name: /Pay rent/ })).toHaveLength(2));
+    expect(screen.getByRole('checkbox', { name: 'Mark “Pay rent” as not done' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Mark “Pay rent” as done' })).toBeInTheDocument();
+  });
+});
+
+describe('notes', () => {
+  it('search finds words in a task’s notes', async () => {
+    installFakeApi({
+      signedIn: true,
+      tasks: [makeTask({ title: 'Renew passport', notes: 'Form HM-123' }), makeTask({ title: 'Book dentist' })],
+    });
+    renderApp('/tasks?q=hm-123');
+    expect(await screen.findByText('Renew passport')).toBeInTheDocument();
+    expect(screen.queryByText('Book dentist')).toBeNull();
+  });
+});

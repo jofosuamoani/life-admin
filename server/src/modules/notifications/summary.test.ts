@@ -10,6 +10,9 @@ const task = (title: string, dueDate: string | null, completed = false): Task =>
   completed,
   category: 'Personal',
   priority: 'Medium',
+  notes: '',
+  repeat: 'none',
+  repeatedFrom: null,
   createdAt: '2027-01-01T00:00:00.000Z',
   updatedAt: '2027-01-01T00:00:00.000Z',
 });

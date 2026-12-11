@@ -113,7 +113,19 @@ and the decision log ("Deployment prep").*
 - [ ] Late-night greeting: 2 AM currently says "Good morning".
 - [x] Onboarding for new accounts. *(Done 2026-11-04: "Welcome to Life Admin" empty state with a
       New task button. Optional example tasks still not offered.)*
-- [ ] Notes/description field on tasks; recurring tasks (e.g. yearly renewals).
+- [x] Notes/description field on tasks; recurring tasks (e.g. yearly renewals). *(Done 2026-12-11:
+      notes (searchable, first line shown on the task) and "Repeats" from every week to every
+      year. See decision log.)*
+- [ ] Repeating tasks: "every N days/weeks" and custom intervals (e.g. every 2 years for a
+      passport photo, every 10 years for the passport itself) aren't offered yet.
+- [ ] Repeating tasks: a month-end date drifts (Jan 31 → Feb 28 → Mar 28), because the next date
+      is counted from the last one. Would need the original day stored to fix.
+- [ ] Repeating tasks: an overdue weekly task that is finally done adds a next one that may
+      already be overdue (it counts from the due date, by design for renewals). Could offer
+      "count from when it's done" as an option.
+- [ ] Reopening a completed repeating task removes the next occurrence even if you'd edited it
+      (e.g. added notes). Rare; could ask first instead.
+- [ ] Notes are plain text: no links you can click, no formatting.
 - [ ] Inbox page is a placeholder ("Coming soon", marked "Soon" in the sidebar). *(Settings became
       real on 2026-12-03 with notifications; appearance options are still to come.)*
 - [ ] Undo for delete (currently a confirmation dialog; completing a task already has Undo).
@@ -240,6 +252,19 @@ Notes to carry forward when building these:
 ---
 
 ## Decision log
+
+### Notes and repeating tasks (2026-12-11)
+
+| Decision | Why |
+|---|---|
+| **Notes are one plain-text field** (up to 2000 characters), its first line shown under the title, and searched along with titles. | Enough for reference numbers and "what to bring"; plain text has nothing to sanitise. |
+| **Repeat choices: every week, month, 3 months, 6 months or year.** No "daily", no custom intervals yet. | These cover life admin (bills, renewals, services); a short list keeps the form simple. |
+| **A repeating task needs a due date**, checked by the shared rules (form and server), including when a later edit would remove the date. | The next date is counted from it. |
+| **Completing creates a new task for the next occurrence** (same title, category, priority, notes) rather than moving the date of the same task. The completed one keeps its date and becomes a one-off, so it stays in the Completed list as a record. | History of when things were done, and the Completed count stays honest. Handing the repeat to the new task means only one task in the chain ever repeats. |
+| **The next date counts from the due date, not the day it was done.** Month steps keep the day or use the month's last day (Jan 31 → Feb 28). | A renewal done late still falls due on its usual date next year. |
+| **Undo/reopen reverses it:** the new task stores which task created it (`repeated_from`); reopening the old one deletes the new one if it's still open, and gives the repeat back. Done in one database transaction with the completion check, so double-clicks can't create two. | Undo after ticking by mistake should leave no trace. If the next one was already completed, it's left alone. |
+| **The app reloads the task list after completing or reopening a repeating task**, instead of the API returning the extra task. | Keeps `PATCH /api/tasks/:id` returning one task as before; it's one extra request, only for repeating tasks. |
+| **Demo data:** the credit card bill repeats monthly, the car registration yearly, and the passport task has notes. | So the features show up in the demo account. |
 
 ### Automated tests and CI (2026-12-08)
 

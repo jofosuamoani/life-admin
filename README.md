@@ -173,8 +173,8 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
 | POST   | `/api/notifications/test` | ✔ | Test notification to this device → `{ sent }` |
 | GET    | `/api/tasks`        | ✔    | Your tasks. Query: `status=all\|open\|completed`, `category=Money` |
 | GET    | `/api/tasks/:id`    | ✔    | One of your tasks (404 otherwise) |
-| POST   | `/api/tasks`        | ✔    | `{ title, category, dueDate?, priority?, completed? }` |
-| PATCH  | `/api/tasks/:id`    | ✔    | Partial update, e.g. `{ "completed": true }` |
+| POST   | `/api/tasks`        | ✔    | `{ title, category, dueDate?, priority?, completed?, notes?, repeat? }`. `repeat` is `none` (default), `weekly`, `monthly`, `quarterly`, `half-yearly` or `yearly`, and needs a `dueDate` |
+| PATCH  | `/api/tasks/:id`    | ✔    | Partial update, e.g. `{ "completed": true }`. Completing a repeating task also creates the next one; reopening it removes that again (if still open) |
 | DELETE | `/api/tasks/:id`    | ✔    | 204 |
 
 Errors are JSON `{ error, details? }`: 400 validation, 401 not logged in or bad credentials,

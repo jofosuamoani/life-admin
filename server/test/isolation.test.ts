@@ -130,3 +130,22 @@ describe('devices and notifications belong to one user', () => {
     expect(bodies.find((b) => b.includes('Alice due today'))).not.toContain('Bob');
   });
 });
+
+describe('repeating tasks stay private', () => {
+  it('the next occurrence belongs to the same user, and reopening only touches their tasks', async () => {
+    const app = await startApp();
+    const alice = await signedIn(app, 'Alice');
+    const bob = await signedIn(app, 'Bob');
+    const task = await alice.client.createTask({ repeat: 'weekly', dueDate: '2027-01-01' });
+    await bob.client.createTask({ title: 'Bob’s task' });
+
+    expect((await bob.client.patch(`/api/tasks/${task.id}`, { completed: true })).status).toBe(404);
+    await alice.client.patch(`/api/tasks/${task.id}`, { completed: true });
+    expect((await alice.client.get('/api/tasks')).body).toHaveLength(2);
+    expect((await bob.client.get('/api/tasks')).body.map((t: any) => t.title)).toEqual(['Bob’s task']);
+
+    await alice.client.patch(`/api/tasks/${task.id}`, { completed: false });
+    expect((await alice.client.get('/api/tasks')).body).toHaveLength(1);
+    expect((await bob.client.get('/api/tasks')).body).toHaveLength(1);
+  });
+});

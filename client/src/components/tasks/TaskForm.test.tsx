@@ -34,7 +34,29 @@ describe('TaskForm', () => {
       category: 'Documents',
       priority: 'High',
       dueDate: addDaysISO(todayISO(), 1),
+      repeat: 'none',
+      notes: '',
     });
+  });
+
+  it('sends a repeat and notes, and says when the next one will be', async () => {
+    const { onSubmit, user } = setup({ initial: makeTask({ title: 'Car insurance', dueDate: '2027-03-31' }) });
+    await user.selectOptions(screen.getByLabelText('Repeats'), 'Every month');
+    expect(screen.getByLabelText('Repeats')).toHaveAccessibleDescription(/next one is added for Apr 30/);
+    await user.type(screen.getByLabelText('Notes'), '  Policy no. AB-123  ');
+    await user.click(submitButton());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ repeat: 'monthly', notes: 'Policy no. AB-123', dueDate: '2027-03-31' }),
+    );
+  });
+
+  it('a repeating task needs a due date', async () => {
+    const { onSubmit, user } = setup({ initial: makeTask({ title: 'x', dueDate: '2027-01-01', repeat: 'yearly' }) });
+    expect(screen.getByLabelText('Repeats')).toHaveValue('yearly');
+    await user.click(screen.getByRole('button', { name: 'No date' }));
+    await user.click(submitButton());
+    expect(await screen.findByText('A repeating task needs a due date')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('"No date" clears the due date', async () => {

@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { CreateTaskInput, Task } from '@life-admin/shared';
+import { nextDueDate, type CreateTaskInput, type Task } from '@life-admin/shared';
 import { tasksApi } from '../../api/tasks';
 import { ApiError, errorMessage } from '../../api/http';
 import { useCurrentUser } from '../../lib/auth';
+import { formatShortDate } from '../../lib/dates';
 import { readTaskCountHint, writeTaskCountHint } from '../../lib/taskCountHint';
 import { sortTasks } from '../../lib/tasks';
 import { useToast } from '../../lib/toast';
@@ -115,14 +116,39 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     setTasks((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  /** Replaces the list with the server's, e.g. after a change that added or removed other tasks. */
+  const refresh = useCallback(async () => {
+    const fresh = await tasksApi.list();
+    localWrites.current++;
+    setTasks(fresh);
+  }, []);
+
+  // Read inside toggle without making it depend on (and change with) the list.
+  const tasksRef = useRef(tasks);
+  useEffect(() => {
+    tasksRef.current = tasks;
+  }, [tasks]);
+
   const toggleTask = useCallback(
     async function toggle(task: Task) {
       const completed = !task.completed;
+      // Completing a repeating task adds its next occurrence on the server;
+      // reopening one removes that again. Either way, reload the list after.
+      const repeats = completed
+        ? task.repeat !== 'none' && task.dueDate !== null
+        : tasksRef.current.some((t) => t.repeatedFrom === task.id && !t.completed);
       upsert({ ...task, completed });
       try {
         const saved = await tasksApi.update(task.id, { completed });
         upsert(saved);
-        if (completed) toast('Task completed', { action: { label: 'Undo', onClick: () => void toggle(saved) } });
+        if (repeats) await refresh().catch(() => {});
+        if (completed) {
+          const message =
+            repeats && task.dueDate && task.repeat !== 'none'
+              ? `Task completed. Next one due ${formatShortDate(nextDueDate(task.dueDate, task.repeat))}`
+              : 'Task completed';
+          toast(message, { action: { label: 'Undo', onClick: () => void toggle(saved) } });
+        }
       } catch (err) {
         upsert(task); // roll back
         if (err instanceof ApiError && err.status === 404) {
@@ -133,7 +159,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [upsert, removeLocal, toast],
+    [upsert, removeLocal, refresh, toast],
   );
 
   /** Called by the form dialog. Throws on validation errors so the form can show them. */

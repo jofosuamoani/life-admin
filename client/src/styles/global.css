@@ -734,6 +734,27 @@ button:disabled {
   opacity: 0.6;
 }
 
+/* First line of a task's notes, under its title. */
+.task-notes {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.task-item.completed .task-notes {
+  opacity: 0.6;
+}
+.repeat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 .task-meta {
   display: flex;
   align-items: center;
@@ -921,6 +942,13 @@ button:disabled {
 .input[aria-invalid='true']:focus,
 .has-error .input:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
+}
+textarea.input.textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 9px 11px;
+  line-height: 1.45;
+  resize: vertical;
 }
 select.input {
   padding-right: 30px;

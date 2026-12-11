@@ -2,7 +2,7 @@ import type { Task } from '@life-admin/shared';
 import { useToday } from '../../lib/clock';
 import { dueStatus } from '../../lib/tasks';
 import { CheckIcon, PencilIcon, TrashIcon } from '../ui/Icons';
-import { CategoryBadge, DueLabel, PriorityBadge } from './TaskBadges';
+import { CategoryBadge, DueLabel, PriorityBadge, RepeatBadge } from './TaskBadges';
 import { useTasks } from './TasksProvider';
 
 export default function TaskItem({ task }: { task: Task }) {
@@ -27,8 +27,10 @@ export default function TaskItem({ task }: { task: Task }) {
         <button type="button" className="task-title" onClick={() => openEdit(task)} title="Edit task">
           {task.title}
         </button>
+        {task.notes && <p className="task-notes">{task.notes.split('\n', 1)[0]}</p>}
         <div className="task-meta">
           <DueLabel task={task} status={status} today={today} />
+          <RepeatBadge repeat={task.repeat} />
           <CategoryBadge category={task.category} />
           <PriorityBadge priority={task.priority} />
         </div>

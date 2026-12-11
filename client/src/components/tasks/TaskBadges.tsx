@@ -1,7 +1,7 @@
-import type { Task, TaskCategory, TaskPriority } from '@life-admin/shared';
+import { REPEAT_LABELS, type Task, type TaskCategory, type TaskPriority, type TaskRepeat } from '@life-admin/shared';
 import { formatDue, formatShortDate } from '../../lib/dates';
 import type { DueStatus } from '../../lib/tasks';
-import { AlertIcon, CalendarIcon, ClockIcon, FlagIcon } from '../ui/Icons';
+import { AlertIcon, CalendarIcon, ClockIcon, FlagIcon, RepeatIcon } from '../ui/Icons';
 
 export function categoryClass(category: TaskCategory): string {
   return `cat-${category.toLowerCase()}`;
@@ -48,6 +48,16 @@ export function DueLabel({ task, status, today }: { task: Task; status: DueStatu
     <span className={`due due-${status}`}>
       <Icon width={13} height={13} />
       {label(task, status, today)}
+    </span>
+  );
+}
+
+export function RepeatBadge({ repeat }: { repeat: TaskRepeat }) {
+  if (repeat === 'none') return null;
+  return (
+    <span className="repeat" title="Repeating task">
+      <RepeatIcon width={13} height={13} />
+      {REPEAT_LABELS[repeat]}
     </span>
   );
 }

@@ -226,6 +226,15 @@ export const ClockIcon = (p: IconProps) => (
   </Base>
 );
 
+export const RepeatIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M17 2l4 4-4 4" />
+    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="M7 22l-4-4 4-4" />
+    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+  </Base>
+);
+
 export const SparkleIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />

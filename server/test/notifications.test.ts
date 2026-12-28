@@ -120,7 +120,9 @@ describe('daily summary', () => {
     expect(message.body).toContain('Pay council tax');
     expect(message.body).toContain('1 overdue');
     expect(message.body).toContain('1 due tomorrow');
-    expect(options).toMatchObject({ topic: 'daily-summary' });
+    expect(options).toMatchObject({ topic: 'dailysummary' });
+    // Apple rejects topics with anything but letters and digits (BadWebPushTopic), up to 32.
+    expect(options.topic).toMatch(/^[A-Za-z0-9]{1,32}$/);
   });
 
   it('uses each user’s time zone', async () => {

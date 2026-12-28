@@ -23,6 +23,13 @@ export const SUMMARY_CATCH_UP_MINUTES = 120;
 /** A summary is only useful today; push services drop it if undelivered for this long. */
 const SUMMARY_TTL_SECONDS = 12 * 60 * 60;
 
+/**
+ * Push topic for the summary: a newer one replaces an undelivered older one.
+ * Letters and digits only: Apple rejects anything else ("BadWebPushTopic"),
+ * even the "-" and "_" the Web Push standard allows.
+ */
+export const SUMMARY_PUSH_TOPIC = 'dailysummary';
+
 const notConfigured = () => new HttpError(503, 'Push notifications aren’t set up on this server.');
 
 export class NotificationService {
@@ -118,7 +125,7 @@ export class NotificationService {
       if (!message) continue; // nothing due: send nothing
       const delivered = await this.deliver(this.repo.forUser(user.userId), message, {
         ttl: SUMMARY_TTL_SECONDS,
-        topic: 'daily-summary',
+        topic: SUMMARY_PUSH_TOPIC,
       });
       if (delivered > 0) sent++;
     }

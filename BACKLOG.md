@@ -227,6 +227,11 @@ and the decision log ("Deployment prep").*
 - [ ] Moving the summary time to earlier than "now" (within 2 hours) sends today's summary right
       away, if it hasn't gone yet. Harmless, but could wait until tomorrow instead.
 - [ ] The Settings time picker offers half-hour steps (the API accepts any minute).
+- [ ] A summary counts as "sent" (in the log and the sent-log) if any one device accepted it, so a
+      device that fails every day goes unnoticed (this hid the iPhone topic bug, 2026-12-27).
+      Could show "last delivered" per device in the Devices list, or alert on repeated failures.
+- [ ] The Settings test button sends without a topic, so it doesn't exercise exactly what the
+      daily summary sends. Could send it with the same options.
 - [ ] Changing the VAPID keys invalidates every browser's subscription (each device would need to
       turn notifications on again). Don't rotate them without a reason; if they're ever leaked,
       rotate and accept that.
@@ -252,6 +257,13 @@ Notes to carry forward when building these:
 ---
 
 ## Decision log
+
+### Fix: daily summaries never reached iPhones (2026-12-27)
+
+| Decision | Why |
+|---|---|
+| **The summary's push topic is now `dailysummary`** (was `daily-summary`). Topics are letters and digits only, and a test checks it. | Apple's push service rejected every summary with `400 BadWebPushTopic`: it doesn't accept the `-` and `_` that the Web Push standard allows. Chrome accepted it, and the Settings test button sends no topic, so the test worked on iPhone while daily summaries silently failed. Since phase 1 went live, no iPhone has received a summary. |
+| **Failed sends now log the push service's reason** (the response body), not just the status code. | The log said only "Received unexpected response code"; the reason had to be found by a manual send from the server. |
 
 ### Notes and repeating tasks (2026-12-11)
 

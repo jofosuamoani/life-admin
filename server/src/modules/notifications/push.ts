@@ -66,7 +66,9 @@ export function createWebPushSender(keys: VapidKeys): PushSender {
         // 404/410: the browser unsubscribed or the subscription expired.
         if (err instanceof WebPushError && (err.statusCode === 404 || err.statusCode === 410)) return 'gone';
         const status = err instanceof WebPushError ? err.statusCode : undefined;
-        console.error(`[push] send failed${status ? ` (${status})` : ''}:`, (err as Error).message);
+        // The body carries the push service's reason, e.g. Apple's {"reason":"BadWebPushTopic"}.
+        const reason = err instanceof WebPushError && err.body ? ` ${String(err.body).slice(0, 200)}` : '';
+        console.error(`[push] send failed${status ? ` (${status})` : ''}:`, (err as Error).message + reason);
         return 'failed';
       }
     },

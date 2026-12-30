@@ -36,6 +36,11 @@ export const authApi = {
     return request<PublicUser>('/auth/me', { method: 'PATCH', body: JSON.stringify(input) });
   },
 
+  /** Records that the welcome tour was finished or skipped, so it doesn't start again. */
+  markTourDone(): Promise<void> {
+    return request<void>('/auth/tour', { method: 'POST' });
+  },
+
   /** Signs out all other devices; this one gets a fresh session cookie. */
   changePassword(input: ChangePasswordInput): Promise<{ otherSessionsEnded: number }> {
     return request('/auth/password', { method: 'PUT', body: JSON.stringify(input) });

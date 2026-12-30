@@ -58,11 +58,11 @@ export default function Sidebar({ id, open, onClose }: Props) {
       </div>
 
       <nav className="nav">
-        <NavLink to="/" end className={navClass}>
+        <NavLink to="/" end className={navClass} data-tour="nav-dashboard">
           <DashboardIcon />
           <span>Dashboard</span>
         </NavLink>
-        <NavLink to="/tasks" className={navClass}>
+        <NavLink to="/tasks" className={navClass} data-tour="nav-tasks">
           <TasksIcon />
           <span>Tasks</span>
           {overdueCount > 0 && (
@@ -77,13 +77,13 @@ export default function Sidebar({ id, open, onClose }: Props) {
           <span>Inbox</span>
           <span className="nav-badge">Soon</span>
         </NavLink>
-        <NavLink to="/settings" className={navClass}>
+        <NavLink to="/settings" className={navClass} data-tour="nav-settings">
           <SettingsIcon />
           <span>Settings</span>
         </NavLink>
       </nav>
 
-      <div className="sidebar-account">
+      <div className="sidebar-account" data-tour="account">
         <NavLink
           to="/account"
           className={({ isActive }) => `account-link${isActive ? ' active' : ''}`}

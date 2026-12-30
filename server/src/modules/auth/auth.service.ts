@@ -129,6 +129,10 @@ export class AuthService {
     return { session: this.createSession(userId, userAgent), otherSessionsEnded };
   }
 
+  markTourDone(userId: number): void {
+    this.users.markTourDone(userId);
+  }
+
   /** Permanently deletes the account with all its tasks and sessions. */
   async deleteAccount(userId: number, raw: unknown): Promise<void> {
     const input = deleteAccountSchema.parse(raw);

@@ -101,6 +101,12 @@ export function createAuthRouter(auth: AuthService): Router {
     res.status(204).end();
   });
 
+  // The welcome tour was finished or skipped, so it doesn't start again on another device.
+  router.post('/tour', requireAuth, (req, res) => {
+    auth.markTourDone(currentUser(req).id);
+    res.status(204).end();
+  });
+
   router.put('/password', requireAuth, reauthLimiter, async (req, res) => {
     const { session, otherSessionsEnded } = await auth.changePassword(
       currentUser(req).id,

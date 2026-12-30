@@ -163,6 +163,7 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
 | GET    | `/api/auth/me`      | ✔    | Current user, or 401 |
 | PATCH  | `/api/auth/me`      | ✔    | `{ name?, email?, currentPassword? }` (password required to change the email) → user |
 | DELETE | `/api/auth/me`      | ✔    | `{ password }` → 204. Deletes the account, its tasks and sessions |
+| POST   | `/api/auth/tour`    | ✔    | Marks the welcome tour as finished or skipped (user's `tourDone` becomes true) → 204 |
 | PUT    | `/api/auth/password`| ✔    | `{ currentPassword, newPassword }` → `{ otherSessionsEnded }`, sets a new cookie |
 | GET    | `/api/auth/sessions`| ✔    | Logged-in devices: `[{ id, device, current, createdAt, lastActiveAt, notifications }]` |
 | DELETE | `/api/auth/sessions`| ✔    | Log out all other devices → `{ ended }` |

@@ -12,6 +12,7 @@ interface UserRow {
   email: string;
   password_hash: string;
   created_at: string;
+  tour_done_at: string | null;
 }
 
 function toRecord(row: UserRow): UserRecord {
@@ -21,11 +22,12 @@ function toRecord(row: UserRow): UserRecord {
     email: row.email,
     passwordHash: row.password_hash,
     createdAt: row.created_at,
+    tourDone: row.tour_done_at !== null,
   };
 }
 
-export function toPublicUser({ id, name, email, createdAt }: UserRecord | PublicUser): PublicUser {
-  return { id, name, email, createdAt };
+export function toPublicUser({ id, name, email, createdAt, tourDone }: UserRecord | PublicUser): PublicUser {
+  return { id, name, email, createdAt, tourDone };
 }
 
 export class UserRepository {
@@ -70,6 +72,13 @@ export class UserRepository {
       )
       .run({ id, name: changes.name ?? null, email: changes.email ?? null, now: new Date().toISOString() });
     return this.findById(id)!;
+  }
+
+  /** Records that the user finished or skipped the welcome tour (first time only). */
+  markTourDone(id: number): void {
+    this.db
+      .prepare('UPDATE users SET tour_done_at = COALESCE(tour_done_at, ?) WHERE id = ?')
+      .run(new Date().toISOString(), id);
   }
 
   /** Deletes the user. Their tasks and sessions go with them (ON DELETE CASCADE). */

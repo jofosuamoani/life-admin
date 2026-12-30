@@ -1,5 +1,6 @@
 /** Account page: profile, password, devices, deleting the account. */
 import { describe, expect, it } from 'vitest';
+import { runMigrations } from '../src/db/migrations';
 import { PASSWORD, signedIn, startApp, subscription } from './helpers';
 
 const NEW_PASSWORD = 'battery-staple-2';
@@ -127,5 +128,42 @@ describe('deleting the account', () => {
     }
     expect((await client.get('/api/auth/me')).status).toBe(401);
     expect((await app.client().login(email)).status).toBe(401);
+  });
+});
+
+describe('welcome tour', () => {
+  it('new accounts haven’t seen it; marking it done sticks, across logins', async () => {
+    const app = await startApp();
+    const { client, user, email } = await signedIn(app);
+    expect(user.tourDone).toBe(false);
+    expect((await client.get('/api/auth/me')).body.tourDone).toBe(false);
+
+    expect((await client.post('/api/auth/tour')).status).toBe(204);
+    expect((await client.get('/api/auth/me')).body.tourDone).toBe(true);
+    expect((await app.client().login(email)).body.tourDone).toBe(true);
+    // Again is harmless.
+    expect((await client.post('/api/auth/tour')).status).toBe(204);
+  });
+
+  it('needs a login and only affects your own account', async () => {
+    const app = await startApp();
+    expect((await app.client().post('/api/auth/tour')).status).toBe(401);
+    const alice = await signedIn(app, 'Alice');
+    const bob = await signedIn(app, 'Bob');
+    await alice.client.post('/api/auth/tour');
+    expect((await bob.client.get('/api/auth/me')).body.tourDone).toBe(false);
+  });
+
+  it('accounts from before the tour existed are marked as having seen it', async () => {
+    const app = await startApp();
+    // Undo migration 6, add an account, then migrate again.
+    app.db.exec("DELETE FROM schema_migrations WHERE id = 6; ALTER TABLE users DROP COLUMN tour_done_at;");
+    app.db.exec(
+      "INSERT INTO users (name, email, password_hash, created_at, updated_at) VALUES ('Old', 'old@example.com', 'x', '2026-01-01', '2026-01-01')",
+    );
+    runMigrations(app.db);
+    expect(app.db.prepare("SELECT tour_done_at FROM users WHERE email = 'old@example.com'").get()).toEqual({
+      tour_done_at: '2026-01-01',
+    });
   });
 });

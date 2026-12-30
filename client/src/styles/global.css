@@ -2125,3 +2125,76 @@ select.input {
     flex-basis: calc(100% - 100px);
   }
 }
+
+/* ---------- Welcome tour ---------- */
+
+/* A full-screen, transparent modal dialog (top layer: above the phone drawer).
+   The spotlight's huge shadow dims everything except the highlighted element. */
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.tour::backdrop {
+  background: transparent;
+}
+.tour-dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 18, 0.55);
+  animation: fade-in 0.2s ease-out;
+}
+.tour-spotlight {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 0 0 9999px rgba(10, 12, 18, 0.55);
+  pointer-events: none;
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+.tour-card {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  padding: 18px 18px 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  transition: top 0.2s ease, left 0.2s ease;
+}
+.tour-card h2 {
+  font-size: 1.05rem;
+}
+.tour-progress {
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary-text);
+}
+.tour-body {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tour-actions .tour-skip {
+  margin-right: auto;
+  font-size: 0.85rem;
+}

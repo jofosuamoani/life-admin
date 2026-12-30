@@ -6,6 +6,8 @@ export interface PublicUser {
   name: string;
   email: string;
   createdAt: string;
+  /** Whether the welcome tour was finished or skipped. New accounts start with false. */
+  tourDone: boolean;
 }
 
 export const PASSWORD_MIN_LENGTH = 8;

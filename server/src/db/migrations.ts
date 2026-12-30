@@ -140,6 +140,16 @@ const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX idx_tasks_repeated_from ON tasks (repeated_from);
     `,
   },
+  {
+    id: 6,
+    name: 'add_user_tour_done',
+    sql: `
+      -- When the user finished or skipped the welcome tour; NULL until then.
+      ALTER TABLE users ADD COLUMN tour_done_at TEXT;
+      -- Accounts from before the tour already know the app: don't show it to them.
+      UPDATE users SET tour_done_at = created_at;
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

@@ -6,11 +6,13 @@
 import { vi } from 'vitest';
 import type { PublicUser, Task } from '@life-admin/shared';
 
-export const USER: PublicUser = { id: 1, name: 'Alice Smith', email: 'alice@example.com', createdAt: '2026-01-01T00:00:00.000Z' };
+export const USER: PublicUser = { id: 1, name: 'Alice Smith', email: 'alice@example.com', createdAt: '2026-01-01T00:00:00.000Z', tourDone: true };
 export const PASSWORD = 'correct-horse-1';
 
 export interface FakeApi {
   signedIn: boolean;
+  /** The signed-in account (defaults to USER, who has already seen the tour). */
+  user: PublicUser;
   tasks: Task[];
   calls: { method: string; path: string; body: any }[];
   /** Runs after a task is updated, to imitate what else the server does. */
@@ -18,7 +20,7 @@ export interface FakeApi {
 }
 
 export function installFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
-  const api: FakeApi = { signedIn: false, tasks: [], calls: [], ...initial };
+  const api: FakeApi = { signedIn: false, user: USER, tasks: [], calls: [], ...initial };
   const json = (status: number, body?: unknown) =>
     new Response(body === undefined ? null : JSON.stringify(body), {
       status,
@@ -38,7 +40,7 @@ export function installFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       if (route === 'POST /auth/login') {
         if (body.email === USER.email && body.password === PASSWORD) {
           api.signedIn = true;
-          return json(200, USER);
+          return json(200, api.user);
         }
         return json(401, { error: 'Invalid email or password' });
       }
@@ -48,7 +50,11 @@ export function installFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       }
       if (!api.signedIn) return json(401, { error: 'Not logged in' });
 
-      if (route === 'GET /auth/me') return json(200, USER);
+      if (route === 'GET /auth/me') return json(200, api.user);
+      if (route === 'POST /auth/tour') {
+        api.user = { ...api.user, tourDone: true };
+        return json(204);
+      }
       if (route === 'GET /tasks') return json(200, api.tasks);
       if (route === 'POST /tasks') {
         const task: Task = {

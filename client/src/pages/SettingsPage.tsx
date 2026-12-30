@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import DailySummaryCard from '../components/settings/DailySummaryCard';
 import DeviceNotificationsCard from '../components/settings/DeviceNotificationsCard';
 import InstallAppCard from '../components/settings/InstallAppCard';
+import TourCard from '../components/settings/TourCard';
 import Alert from '../components/ui/Alert';
 import PageHeader from '../components/ui/PageHeader';
 import { usePushStatus } from '../lib/push';
@@ -17,7 +18,7 @@ export default function SettingsPage() {
         title="Settings"
         subtitle={
           <>
-            Reminders and notifications. Looking for your profile? Go to{' '}
+            Reminders, notifications and the welcome tour. Looking for your profile? Go to{' '}
             <Link to="/account" className="link">
               Account
             </Link>
@@ -44,11 +45,12 @@ export default function SettingsPage() {
           <DeviceNotificationsCard status={status} />
           <DailySummaryCard status={status} />
           <InstallAppCard />
-          <p className="settings-later muted">
-            Coming later: email reminders, reminders a few days before a due date, and calendar sync.
-          </p>
         </>
       )}
+      <TourCard />
+      <p className="settings-later muted">
+        Coming later: email reminders, reminders a few days before a due date, and calendar sync.
+      </p>
     </div>
   );
 }

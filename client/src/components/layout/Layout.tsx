@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useCurrentUser } from '../../lib/auth';
 import { syncPushOnLoad } from '../../lib/push';
 import { TasksProvider } from '../tasks/TasksProvider';
+import { TourProvider } from '../tour/Tour';
 import { CheckIcon, MenuIcon } from '../ui/Icons';
 import Sidebar from './Sidebar';
 
@@ -37,36 +38,38 @@ export default function Layout() {
 
   return (
     <TasksProvider>
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <div className="app-shell">
-        <header className="mobile-topbar">
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => setNavOpen(true)}
-            aria-label="Open navigation"
-            aria-expanded={navOpen}
-            aria-controls="app-sidebar"
-          >
-            <MenuIcon width={20} height={20} />
-          </button>
-          <Link to="/" className="brand" aria-label="Life Admin — go to dashboard">
-            <span className="brand-mark">
-              <CheckIcon width={14} height={14} strokeWidth={3} />
-            </span>
-            <span className="brand-name">Life Admin</span>
-          </Link>
-        </header>
+      <TourProvider setNavOpen={setNavOpen}>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <div className="app-shell">
+          <header className="mobile-topbar">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => setNavOpen(true)}
+              aria-label="Open navigation"
+              aria-expanded={navOpen}
+              aria-controls="app-sidebar"
+            >
+              <MenuIcon width={20} height={20} />
+            </button>
+            <Link to="/" className="brand" aria-label="Life Admin — go to dashboard">
+              <span className="brand-mark">
+                <CheckIcon width={14} height={14} strokeWidth={3} />
+              </span>
+              <span className="brand-name">Life Admin</span>
+            </Link>
+          </header>
 
-        <Sidebar id="app-sidebar" open={navOpen} onClose={() => setNavOpen(false)} />
-        {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+          <Sidebar id="app-sidebar" open={navOpen} onClose={() => setNavOpen(false)} />
+          {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
 
-        <main className="main" id="main" tabIndex={-1}>
-          <Outlet />
-        </main>
-      </div>
+          <main className="main" id="main" tabIndex={-1}>
+            <Outlet />
+          </main>
+        </div>
+      </TourProvider>
     </TasksProvider>
   );
 }

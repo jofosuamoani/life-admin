@@ -48,7 +48,7 @@ export class SessionRepository {
     const row = this.db
       .prepare(
         `SELECT s.id, s.created_at AS session_created_at, s.expires_at, s.last_used_at, s.user_agent,
-                u.id AS user_id, u.name, u.email, u.created_at
+                u.id AS user_id, u.name, u.email, u.created_at, u.tour_done_at
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.id = ? AND s.expires_at > ?`,
       )
@@ -63,6 +63,7 @@ export class SessionRepository {
           name: string;
           email: string;
           created_at: string;
+          tour_done_at: string | null;
         }
       | undefined;
     if (!row) return null;
@@ -72,7 +73,13 @@ export class SessionRepository {
       expiresAt: row.expires_at,
       lastUsedAt: row.last_used_at ?? row.session_created_at,
       userAgent: row.user_agent,
-      user: { id: row.user_id, name: row.name, email: row.email, createdAt: row.created_at },
+      user: {
+        id: row.user_id,
+        name: row.name,
+        email: row.email,
+        createdAt: row.created_at,
+        tourDone: row.tour_done_at !== null,
+      },
     };
   }
 

@@ -73,7 +73,7 @@ export default function DashboardPage() {
   );
 
   const newTaskButton = (
-    <button type="button" className="button primary" onClick={openCreate}>
+    <button type="button" className="button primary" onClick={openCreate} data-tour="new-task">
       <PlusIcon width={16} height={16} /> New task
     </button>
   );

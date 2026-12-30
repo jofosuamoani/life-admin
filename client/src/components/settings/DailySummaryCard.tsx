@@ -81,7 +81,8 @@ export default function DailySummaryCard({ status }: { status: PushStatus }) {
             <label htmlFor={switchId}>Daily summary</label>
           </h2>
           <p className="card-subtitle">
-            Overdue tasks and what’s due today and tomorrow, once a day. Nothing is sent on days with nothing due.
+            Once a day at the time below, a notification lists your tasks that are overdue, due today or due
+            tomorrow. If you have none, no summary is sent that day.
           </p>
         </div>
         <input

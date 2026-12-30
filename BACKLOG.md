@@ -230,6 +230,9 @@ and the decision log ("Deployment prep").*
 - [ ] A summary counts as "sent" (in the log and the sent-log) if any one device accepted it, so a
       device that fails every day goes unnoticed (this hid the iPhone topic bug, 2026-12-27).
       Could show "last delivered" per device in the Devices list, or alert on repeated failures.
+- [ ] The day is checked once, at the summary time: if nothing was due then, adding a task due
+      today later that day doesn't send a summary (the day is already marked done). By design
+      ("once a day"), noted 2026-12-29. Settings now spells out when a summary is sent.
 - [ ] The Settings test button sends without a topic, so it doesn't exercise exactly what the
       daily summary sends. Could send it with the same options.
 - [ ] Changing the VAPID keys invalidates every browser's subscription (each device would need to

@@ -226,13 +226,14 @@ and the decision log ("Deployment prep").*
       add snooze or stop counting tasks overdue for more than N days.
 - [ ] Moving the summary time to earlier than "now" (within 2 hours) sends today's summary right
       away, if it hasn't gone yet. Harmless, but could wait until tomorrow instead.
-- [ ] The Settings time picker offers half-hour steps (the API accepts any minute).
+- [x] The Settings time picker offers half-hour steps (the API accepts any minute). *(Done
+      2026-12-29: 5-minute steps.)*
 - [ ] A summary counts as "sent" (in the log and the sent-log) if any one device accepted it, so a
       device that fails every day goes unnoticed (this hid the iPhone topic bug, 2026-12-27).
       Could show "last delivered" per device in the Devices list, or alert on repeated failures.
-- [ ] The day is checked once, at the summary time: if nothing was due then, adding a task due
-      today later that day doesn't send a summary (the day is already marked done). By design
-      ("once a day"), noted 2026-12-29. Settings now spells out when a summary is sent.
+- [x] The day is checked once, at the summary time: if nothing was due then, adding a task due
+      today later that day doesn't send a summary. *(Moot 2026-12-29: a summary now goes out every
+      day, "Nothing due today" included. A task added after the summary still isn't announced.)*
 - [ ] The Settings test button sends without a topic, so it doesn't exercise exactly what the
       daily summary sends. Could send it with the same options.
 - [ ] Changing the VAPID keys invalidates every browser's subscription (each device would need to
@@ -260,6 +261,13 @@ Notes to carry forward when building these:
 ---
 
 ## Decision log
+
+### Daily summary every day, 5-minute times (2026-12-29)
+
+| Decision | Why |
+|---|---|
+| **A summary is sent every day**, owner's choice (replaces "nothing on days with nothing due" from Milestone 4). On a quiet day it says "Nothing due today / No overdue tasks, and nothing due tomorrow." This includes accounts with no tasks. | Silence was ambiguous: it couldn't be told apart from notifications being broken (which they were on iPhone). A daily "all clear" confirms they're working. |
+| **The summary time is picked in 5-minute steps** (288 choices), still a dropdown. A saved time off the grid is kept in the list. | Owner asked for finer times than half-hourly. A dropdown behaves the same on every browser, where iOS ignores `step` on a native time input. The API already accepted any minute. |
 
 ### Fix: daily summaries never reached iPhones (2026-12-27)
 

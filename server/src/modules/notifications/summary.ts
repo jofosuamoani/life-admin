@@ -58,10 +58,10 @@ function listTitles(tasks: Task[]): string {
 
 /**
  * The daily summary: tasks due today (the headline), plus counts of overdue
- * tasks and tasks due tomorrow. Returns null when there's nothing to say,
- * so quiet days send nothing.
+ * tasks and tasks due tomorrow. On a quiet day it says so, so the user knows
+ * the summary is still working.
  */
-export function buildDailySummary(tasks: Task[], today: string): PushMessage | null {
+export function buildDailySummary(tasks: Task[], today: string): PushMessage {
   const tomorrow = addDays(today, 1);
   const open = tasks.filter((t) => !t.completed && t.dueDate);
   const overdue = open.filter((t) => t.dueDate! < today);
@@ -84,7 +84,7 @@ export function buildDailySummary(tasks: Task[], today: string): PushMessage | n
     title = `${plural(dueTomorrow.length, 'task')} due tomorrow`;
     listed = dueTomorrow;
   } else {
-    return null;
+    return { title: 'Nothing due today', body: 'No overdue tasks, and nothing due tomorrow.', url: '/', tag: 'daily-summary' };
   }
 
   const body = [listTitles(listed), extras.join(' · ')].filter(Boolean).join('\n');

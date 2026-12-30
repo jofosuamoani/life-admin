@@ -8,10 +8,12 @@ import FormField from '../ui/FormField';
 
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Every half hour, as HH:MM (plus the saved value if it's off the grid). */
-function timeOptions(saved: string): string[] {
+const TIME_STEP_MINUTES = 5;
+
+/** Every 5 minutes, as HH:MM (plus the saved value if it's off the grid). */
+export function timeOptions(saved: string): string[] {
   const times: string[] = [];
-  for (let m = 0; m < 24 * 60; m += 30) {
+  for (let m = 0; m < 24 * 60; m += TIME_STEP_MINUTES) {
     times.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
   }
   if (!times.includes(saved)) times.push(saved);
@@ -81,8 +83,8 @@ export default function DailySummaryCard({ status }: { status: PushStatus }) {
             <label htmlFor={switchId}>Daily summary</label>
           </h2>
           <p className="card-subtitle">
-            Once a day at the time below, a notification lists your tasks that are overdue, due today or due
-            tomorrow. If you have none, no summary is sent that day.
+            Every day at the time below, a notification lists your tasks that are overdue, due today or due
+            tomorrow, or tells you nothing is due.
           </p>
         </div>
         <input

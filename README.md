@@ -129,7 +129,8 @@ NODE_ENV=production CLIENT_ORIGIN=http://localhost:4000 SIGNUP_OPEN=true \
 
 - **What's sent:** one **daily summary** per user, at a time they choose (default 8:00 AM in
   their time zone): tasks due today (listed), plus how many are overdue and due tomorrow.
-  Nothing is sent on days with nothing due. Settings are on the **Settings** page.
+  On days with nothing overdue, due today or due tomorrow, it says "Nothing due today".
+  Settings are on the **Settings** page.
 - **How:** standard Web Push, which works in Chrome, Edge, Firefox and Safari on desktop and
   Android. **iPhone/iPad** (iOS 16.4+) only allows it from the Home Screen app, so Settings
   shows a step-by-step "Add to Home Screen" guide there. Messages are end-to-end encrypted

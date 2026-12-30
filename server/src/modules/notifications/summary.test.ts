@@ -53,10 +53,11 @@ describe('helpers', () => {
 });
 
 describe('buildDailySummary', () => {
-  it('returns null on a quiet day', () => {
-    expect(buildDailySummary([], TODAY)).toBeNull();
-    expect(buildDailySummary([task('Later', '2027-03-20'), task('No date', null)], TODAY)).toBeNull();
-    expect(buildDailySummary([task('Done', TODAY, true)], TODAY)).toBeNull();
+  it('says so on a quiet day', () => {
+    const quiet = { title: 'Nothing due today', body: 'No overdue tasks, and nothing due tomorrow.', url: '/' };
+    expect(buildDailySummary([], TODAY)).toMatchObject(quiet);
+    expect(buildDailySummary([task('Later', '2027-03-20'), task('No date', null)], TODAY)).toMatchObject(quiet);
+    expect(buildDailySummary([task('Done', TODAY, true)], TODAY)).toMatchObject(quiet);
   });
 
   it('leads with what’s due today', () => {

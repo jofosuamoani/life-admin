@@ -122,7 +122,6 @@ export class NotificationService {
       if (!this.repo.claim(user.userId, `daily:${local.date}`)) continue;
 
       const message = buildDailySummary(this.tasks.list(user.userId, { status: 'open' }), local.date);
-      if (!message) continue; // nothing due: send nothing
       const delivered = await this.deliver(this.repo.forUser(user.userId), message, {
         ttl: SUMMARY_TTL_SECONDS,
         topic: SUMMARY_PUSH_TOPIC,

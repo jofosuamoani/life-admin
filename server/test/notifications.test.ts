@@ -142,14 +142,21 @@ describe('daily summary', () => {
     expect(await run(app, '09:59')).toEqual({ sent: 1 });
   });
 
-  it('sends nothing on days with nothing due', async () => {
+  it('still sends on days with nothing due, saying so', async () => {
     const app = await startApp();
     const { client } = await subscribed(app);
     await client.createTask({ dueDate: '2027-03-20' });
     const done = await client.createTask({ dueDate: DAY });
     await client.patch(`/api/tasks/${done.id}`, { completed: true });
-    expect(await run(app, '08:00')).toEqual({ sent: 0 });
-    expect(app.push.sent).toHaveLength(0);
+    expect(await run(app, '08:00')).toEqual({ sent: 1 });
+    expect(app.push.sent[0].message.title).toBe('Nothing due today');
+    expect(await run(app, '08:01')).toEqual({ sent: 0 });
+  });
+
+  it('sends to an account with no tasks at all', async () => {
+    const app = await startApp();
+    await subscribed(app);
+    expect(await run(app, '08:00')).toEqual({ sent: 1 });
   });
 
   it('respects turning the summary off', async () => {

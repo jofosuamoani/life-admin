@@ -166,7 +166,7 @@ export default function TasksPage() {
 
       <section className="card tasks-card">
         <div className="toolbar">
-          <div className="tabs" role="tablist" aria-label="Filter by status">
+          <div className="tabs" role="tablist" aria-label="Filter by status" data-tour="task-tabs">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.value}
@@ -182,7 +182,7 @@ export default function TasksPage() {
             ))}
           </div>
 
-          <div className="toolbar-filters">
+          <div className="toolbar-filters" data-tour="task-filters">
             <label className="search-field">
               <SearchIcon width={16} height={16} />
               <span className="visually-hidden">Search tasks</span>

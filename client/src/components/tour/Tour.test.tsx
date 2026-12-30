@@ -62,6 +62,56 @@ describe('welcome tour', () => {
     expect(api.user.tourDone).toBe(true);
   });
 
+  it('visits the Tasks page for the task steps, and Back returns to the dashboard', async () => {
+    installFakeApi({ signedIn: true, user: NEW_USER });
+    renderApp('/');
+    const user = userEvent.setup();
+    const tour = await screen.findByRole('dialog', { name: 'Welcome to Life Admin' });
+    await user.click(within(tour).getByRole('button', { name: 'Show me around' }));
+    while (!within(tour).queryByRole('heading', { name: 'Reading a task' })) {
+      expect(location).toBe('/');
+      await user.click(within(tour).getByRole('button', { name: 'Next' }));
+    }
+    expect(location).toBe('/tasks');
+    expect(await screen.findByRole('heading', { name: 'Tasks', level: 1 })).toBeInTheDocument();
+    await user.click(within(tour).getByRole('button', { name: 'Next' }));
+    expect(within(tour).getByRole('heading', { name: 'Tick it off' })).toBeInTheDocument();
+
+    await user.click(within(tour).getByRole('button', { name: 'Back' }));
+    await user.click(within(tour).getByRole('button', { name: 'Back' }));
+    expect(within(tour).getByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
+    expect(location).toBe('/');
+  });
+
+  it('the example task is only a picture: hidden from screen readers, nothing to click', async () => {
+    const api = installFakeApi({ signedIn: true, user: NEW_USER });
+    renderApp('/');
+    const user = userEvent.setup();
+    const tour = await screen.findByRole('dialog', { name: 'Welcome to Life Admin' });
+    await user.click(within(tour).getByRole('button', { name: 'Show me around' }));
+    while (!within(tour).queryByRole('heading', { name: 'Tick it off' })) {
+      await user.click(within(tour).getByRole('button', { name: 'Next' }));
+    }
+    const example = tour.querySelector('.tour-example')!;
+    expect(example).toHaveAttribute('aria-hidden', 'true');
+    expect(example.querySelectorAll('button, a, input')).toHaveLength(0);
+    expect(example).toHaveTextContent('Added for next year');
+    expect(api.calls.filter((c) => c.method !== 'GET' && c.path.startsWith('/tasks'))).toHaveLength(0);
+  });
+
+  it('leaving the tour’s pages ends it', async () => {
+    const api = installFakeApi({ signedIn: true, user: NEW_USER });
+    renderApp('/');
+    const user = userEvent.setup();
+    const tour = await screen.findByRole('dialog', { name: 'Welcome to Life Admin' });
+    await user.click(within(tour).getByRole('button', { name: 'Show me around' }));
+    // The page behind is inert in a real browser; here, follow a link as the Back button would.
+    await user.click(screen.getAllByRole('link', { name: /Settings/ })[0]);
+    expect(location).toBe('/settings');
+    expect(screen.queryByRole('dialog', { name: /Add a task/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(tourCalls(api)).toHaveLength(1));
+  });
+
   it('the last step offers to add a first task to an empty account', async () => {
     installFakeApi({ signedIn: true, user: NEW_USER });
     renderApp('/');

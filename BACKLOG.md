@@ -115,9 +115,10 @@ and the decision log ("Deployment prep")._
       New task button. Optional example tasks still not offered.)_
 - [x] Welcome tour for new accounts. _(Done 2026-12-29: spotlight tour of the dashboard and
       sidebar, replayable from Settings. See decision log.)_
-- [ ] The tour covers navigation and adding a task only. It could also show the Tasks page itself
-      (filters, sort, the edit dialog's notes and repeat), which would mean moving between pages
-      mid-tour.
+- [x] The tour covers navigation and adding a task only. _(Done 2026-12-29: four task steps on the
+      Tasks page: reading a task, ticking it off, the status tabs, and search/filter/sort.)_
+- [ ] The tour doesn't open the task dialog itself (category, priority, notes, repeat fields). The
+      steps describe them instead.
 - [ ] Not checked on a real iPhone or Android phone yet (checked in headless Chrome at desktop and
       phone sizes). Check after deploying.
 - [x] Notes/description field on tasks; recurring tasks (e.g. yearly renewals). _(Done 2026-12-11:
@@ -273,9 +274,11 @@ Notes to carry forward when building these:
 
 | Decision | Why |
 | --- | --- |
-| **A spotlight tour** (owner's choice over welcome slides or a checklist): 7 steps highlighting the real New task button, Dashboard, Tasks, Settings and Account, with Next/Back/Skip. The last step offers "Add my first task" on an empty account. | It teaches where things actually are. Inbox is left out while it's "coming soon". |
-| **Starts by itself on the dashboard, once tasks have loaded**, for accounts that haven't seen it. Opening another page first doesn't start it there. | Every highlighted element is on the dashboard and sidebar, so they're all there to point at. |
-| **Seen-state is stored on the server** (`users.tour_done_at`, `POST /api/auth/tour`, `tourDone` on the user). Finishing, skipping, Esc and leaving the dashboard all count as done. **Accounts from before the tour are marked as done** by the migration. | Per account, not per browser: the iPhone Home Screen app has its own login and would otherwise show it again. Existing users already know the app. |
+| **A spotlight tour** (owner's choice over welcome slides or a checklist): 11 steps highlighting the real New task button, Dashboard, Tasks, Settings and Account, with Next/Back/Skip. The last step offers "Add my first task" on an empty account. | It teaches where things actually are. Inbox is left out while it's "coming soon". |
+| **Four steps on tasks** (owner asked for more, as tasks are the core): the tour moves to the Tasks page for reading a task, ticking it off, the Open/Completed/All tabs, and search/filter/sort. Back returns to the dashboard when needed. | Ticking off, Undo and repeating tasks were the main things a new user wouldn't discover on their own. |
+| **An example task drawn in the card** for "Reading a task" and "Tick it off" ("Renew car insurance", due today, yearly), the second showing it ticked off plus next year's copy. Built from the real row styles and badges, but inert and hidden from screen readers (the step text says the same). | A new account has no tasks to point at. Creating a real example task would leave data behind that the user has to delete. |
+| **Starts by itself on the dashboard, once tasks have loaded**, for accounts that haven't seen it. Opening another page first doesn't start it there. Leaving the dashboard and Tasks pages mid-tour ends it. | It starts where a new account lands after signing up, and only visits pages it can point into. |
+| **Seen-state is stored on the server** (`users.tour_done_at`, `POST /api/auth/tour`, `tourDone` on the user). Finishing, skipping, Esc and leaving the tour's pages all count as done. **Accounts from before the tour are marked as done** by the migration. | Per account, not per browser: the iPhone Home Screen app has its own login and would otherwise show it again. Existing users already know the app. |
 | **Replay from Settings** ("Welcome tour" card). It goes to the dashboard and starts there. Shown even if notification settings fail to load. | Owner asked for it to be re-openable; Settings is where people look for help-type things. |
 | **Built by hand** (~250 lines) on a full-screen native `<dialog>`, instead of a tour library. A box with a huge shadow cuts the "spotlight"; it follows its target every animation frame (the phone drawer sliding in, scrolling, resizing) but only re-renders when something moved. | No new dependency. The native dialog sits above the phone drawer, traps focus, handles Esc, and stops clicks on the page behind. React inline styles keep it within the strict CSP. |
 | **On phones the menu drawer opens for the sidebar steps** and closes again afterwards. The card goes beside the target when there's room (the desktop sidebar), otherwise below, above, or at the bottom of the screen, always kept on screen. | The sidebar is hidden in a drawer below 900px. |

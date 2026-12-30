@@ -2164,6 +2164,8 @@ select.input {
 .tour-card {
   position: fixed;
   width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
   padding: 18px 18px 14px;
   background: var(--surface);
   color: var(--text);
@@ -2197,4 +2199,29 @@ select.input {
 .tour-actions .tour-skip {
   margin-right: auto;
   font-size: 0.85rem;
+}
+.tour-card-wide {
+  width: min(420px, calc(100vw - 24px));
+}
+/* The example task in the card: a picture of a row, not a working one. */
+.tour-example {
+  margin-top: 14px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  pointer-events: none;
+}
+.tour-example .task-actions {
+  opacity: 1;
+}
+.tour-example .checkbox.tour-highlight {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 28%, transparent);
+}
+.tour-new-label {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: 600;
 }

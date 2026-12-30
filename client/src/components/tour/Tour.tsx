@@ -14,7 +14,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../../api/auth';
 import { useAuth, useCurrentUser } from '../../lib/auth';
 import { useTasks } from '../tasks/TasksProvider';
-import { TOUR_STEPS } from './steps';
+import TaskExample from './TaskExample';
+import { TOUR_PAGES, TOUR_STEPS } from './steps';
 
 interface TourContextValue {
   /** Goes to the dashboard and starts the tour from the beginning. */
@@ -34,9 +35,10 @@ const DRAWER_QUERY = '(max-width: 900px)';
 
 /**
  * The welcome tour: starts by itself on the dashboard for an account that
- * hasn't seen it, and again whenever `start()` is called (Settings).
- * Finishing, skipping or leaving the dashboard counts as done, recorded on
- * the server so it doesn't start again on another device.
+ * hasn't seen it, and again whenever `start()` is called (Settings). It moves
+ * between the dashboard and the Tasks page as it goes. Finishing, skipping or
+ * leaving those pages counts as done, recorded on the server so it doesn't
+ * start again on another device.
  */
 export function TourProvider({
   setNavOpen,
@@ -51,14 +53,19 @@ export function TourProvider({
   const { status, tasks, openCreate } = useTasks();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [requested, setRequested] = useState(false);
+  const [active, setActive] = useState(false);
   const [step, setStep] = useState(0);
+  const onTourPage = (TOUR_PAGES as readonly string[]).includes(pathname);
 
-  // Only on the dashboard, once tasks have loaded, so every highlighted element is there.
-  const running = (requested || !user.tourDone) && pathname === '/' && status === 'ready';
+  // New accounts: start on the dashboard once tasks have loaded, so what it points at is there.
+  useEffect(() => {
+    if (!user.tourDone && !active && pathname === '/' && status === 'ready') setActive(true);
+  }, [user.tourDone, active, pathname, status]);
+
+  const running = active && onTourPage && status === 'ready';
 
   const finish = useCallback(() => {
-    setRequested(false);
+    setActive(false);
     setStep(0);
     setNavOpen(false);
     if (!user.tourDone) {
@@ -68,23 +75,34 @@ export function TourProvider({
     }
   }, [user, updateUser, setNavOpen]);
 
-  const start = useCallback(() => {
-    setStep(0);
-    setRequested(true);
-    if (pathname !== '/') navigate('/');
-  }, [pathname, navigate]);
+  const goTo = useCallback(
+    (index: number) => {
+      setStep(index);
+      const page = TOUR_STEPS[index].page;
+      if (page !== pathname) navigate(page);
+    },
+    [pathname, navigate],
+  );
 
-  // Leaving the dashboard mid-tour (e.g. the browser's Back button) ends it.
+  const start = useCallback(() => {
+    setActive(true);
+    goTo(0);
+  }, [goTo]);
+
+  // Leaving the tour's pages mid-tour (e.g. the browser's Back button) ends it.
+  // Only once it has shown: starting from Settings is on another page until
+  // the router catches up with the navigation.
   const wasRunning = useRef(false);
   useEffect(() => {
-    if (wasRunning.current && !running && pathname !== '/') finish();
+    if (wasRunning.current && active && !onTourPage) finish();
     wasRunning.current = running;
-  }, [running, pathname, finish]);
+  }, [running, active, onTourPage, finish]);
 
   // On phones the sidebar is a drawer: open it for the steps that point into it.
+  // (Runs after Layout closes the drawer on navigation, which is a layout effect.)
   useEffect(() => {
     if (running && window.matchMedia(DRAWER_QUERY).matches) setNavOpen(!!TOUR_STEPS[step].inSidebar);
-  }, [running, step, setNavOpen]);
+  }, [running, step, pathname, setNavOpen]);
 
   const value = useMemo(() => ({ start }), [start]);
 
@@ -94,8 +112,8 @@ export function TourProvider({
       {running && (
         <TourOverlay
           index={step}
-          onBack={() => setStep((s) => Math.max(0, s - 1))}
-          onNext={() => (step < TOUR_STEPS.length - 1 ? setStep(step + 1) : finish())}
+          onBack={() => goTo(Math.max(0, step - 1))}
+          onNext={() => (step < TOUR_STEPS.length - 1 ? goTo(step + 1) : finish())}
           onSkip={finish}
           onAddTask={
             tasks.length === 0
@@ -252,7 +270,7 @@ function TourOverlay({
       )}
       <div
         ref={cardRef}
-        className="tour-card"
+        className={`tour-card${step.example ? ' tour-card-wide' : ''}`}
         style={cardPos ? { top: cardPos.top, left: cardPos.left } : { visibility: 'hidden' }}
       >
         <div aria-live="polite">
@@ -264,6 +282,7 @@ function TourOverlay({
             {step.body}
           </p>
         </div>
+        {step.example && <TaskExample variant={step.example} />}
         <div className="tour-actions">
           {!last && (
             <button type="button" className="link-button tour-skip" onClick={onSkip}>

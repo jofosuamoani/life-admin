@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useCurrentUser } from '../../lib/auth';
 import { syncPushOnLoad } from '../../lib/push';
@@ -21,8 +21,9 @@ export default function Layout() {
     void syncPushOnLoad(user.id);
   }, [user.id]);
 
-  // Close the drawer after navigating.
-  useEffect(() => setNavOpen(false), [pathname]);
+  // Close the drawer after navigating. A layout effect, so it runs before the
+  // welcome tour's effect, which may want the drawer open on the new page.
+  useLayoutEffect(() => setNavOpen(false), [pathname]);
 
   // While open: Esc closes it and the page behind doesn't scroll.
   useEffect(() => {
